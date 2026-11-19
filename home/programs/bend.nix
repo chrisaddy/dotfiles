@@ -1,0 +1,5 @@
+{ ... }: {
+  programs.bend = {
+    enable = true;
+  };
+}
