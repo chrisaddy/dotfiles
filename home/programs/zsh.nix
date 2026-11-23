@@ -7,7 +7,7 @@
     enableCompletion = true;
 
     initContent = ''
-      export PATH=$HOME/.local/bin:$PATH:$HOME/.cargo:$HOME/.bend/bin
+      export PATH=$HOME/.local/bin:$PATH:$HOME/.cargo
 
       # Carapace completions
       export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'

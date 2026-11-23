@@ -84,6 +84,8 @@ in
         newman
         pre-commit
 
+        cf
+
         # python
         ruff
         basedpyright

@@ -1,5 +1,5 @@
-{ ... }: {
-  programs.bend = {
-    enable = true;
-  };
+{ pkgs, ... }: {
+  home.packages = with pkgs; [
+    bend2
+  ];
 }
