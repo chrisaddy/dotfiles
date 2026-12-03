@@ -40,6 +40,7 @@ darwin/
 home/
   default.nix          # Main home config (packages, imports, flag wiring)
   programs/
+    aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
     common-lisp.nix    # SBCL + Quicklisp (non-headless only)
     ghostty.nix        # Ghostty terminal (gui only)
@@ -57,7 +58,7 @@ home/
     zoxide.nix         # Zoxide
     zsh.nix            # Zsh shell
 ```
-
+)
 ### `headless` and `gui`
 
 `mkHome` in `flake.nix` takes two independent booleans, both threaded into

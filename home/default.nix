@@ -41,6 +41,7 @@ in
     ./programs/rex.nix
   ]
   ++ lib.optionals gui [
+    ./programs/aerospace.nix
     ./programs/niri.nix
     ./programs/waybar.nix
   ];
@@ -75,12 +76,10 @@ in
         git
         hunk
         lazygit
-        delta
         gh
         nodejs
         pnpm
         sqlite
-        postman
         newman
         pre-commit
 
@@ -96,7 +95,6 @@ in
         zoxide
         carapace
         bat
-        gum
         sesh # session picker behind tmux prefix+o
         direnv
         # Claude Code's PreToolUse hook calls `rtk`. The hook's non-interactive
@@ -122,8 +120,6 @@ in
         # the one on PATH.
         (lib.hiPrio secretspec)
 
-        # Terminal
-        # yazi
       ]
       ++ lib.optionals isDarwin [
         libiconv
@@ -147,7 +143,6 @@ in
         lldb
         # marksman
         markdown-oxide
-        lua-language-server # :lang lua
         yaml-language-server # :lang yaml
         tree-sitter # grammar CLI for neovim/helix
 

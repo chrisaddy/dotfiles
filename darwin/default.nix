@@ -15,6 +15,15 @@
     "/etc/profiles/per-user/chrisaddy/bin/nu"
   ];
 
+  # Recommended by AeroSpace (https://nikitabobko.github.io/AeroSpace/guide):
+  # one Space across all displays keeps windows from getting stranded on
+  # another monitor's Space (needs a log out), and grouping windows by app
+  # stops Mission Control from rendering AeroSpace's tiny hidden windows.
+  system.defaults.spaces.spans-displays = true;
+  system.defaults.dock.expose-group-apps = true;
+  # The user those per-user defaults are written for; activation runs as root.
+  system.primaryUser = "chrisaddy";
+
   # Auto-upgrade nix package and the daemon service
   nix.enable = false;
 
