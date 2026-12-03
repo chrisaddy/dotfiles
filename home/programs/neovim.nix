@@ -114,6 +114,12 @@ let
       settings = {
         style = "night";
         light_style = "day";
+        # Let the terminal's background (the WezTerm wallpaper) show through.
+        transparent = true;
+        styles = {
+          sidebars = "transparent";
+          floats = "transparent";
+        };
       };
     };
 
@@ -588,7 +594,6 @@ let
         };
       };
       lsp-format.enable = true;
-      transparent.enable = true;
       web-devicons.enable = true;
       snacks.enable = true;
       # Inline (ghost text) completion, the half of Cody that claudecode does not

@@ -23,6 +23,7 @@ let
     "vim"
     "git"
     "bubblewrap" # glycin (system GTK image loading) links against it
+    "alsa-lib" # the prebuilt `leaf` binary links the system libasound.so.2
   ];
   # `upd` and `exevm` used to be a zsh alias and a zsh function. As real
   # scripts on PATH they work from nushell too, without either shell needing to
