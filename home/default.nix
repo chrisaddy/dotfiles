@@ -52,6 +52,7 @@ in
     packages =
       with pkgs;
       [
+        blender
         # SSL certs (needed for nix-installed tools on macOS)
         cacert
 
