@@ -7,6 +7,27 @@
 let
   workspaces = map toString (lib.range 1 9);
   forWorkspaces = f: lib.listToAttrs (map f workspaces);
+
+  # dmenu-style app launcher: list every .app bundle, pick one with `choose`
+  # (a native dmenu clone), then open it. AeroSpace runs commands with a
+  # minimal PATH, so the binding uses this script's store path.
+  dmenuRun = pkgs.writeShellApplication {
+    name = "dmenu_run";
+    runtimeInputs = with pkgs; [
+      choose-gui
+      coreutils
+      findutils
+      gnused
+    ];
+    text = ''
+      sel=$(
+        find /Applications /System/Applications /System/Applications/Utilities \
+          "$HOME/Applications" -maxdepth 2 -name '*.app' 2>/dev/null \
+          | sed 's|.*/||; s|\.app$||' | sort -u | choose
+      ) || exit 0
+      [ -n "$sel" ] && /usr/bin/open -a "$sel"
+    '';
+  };
 in
 {
   # AeroSpace tiling window manager — macOS counterpart of niri. Started by a
@@ -31,17 +52,19 @@ in
         inner.vertical = 8;
         outer.left = 8;
         outer.bottom = 8;
+        # sketchybar.nix raises this to make room for the bar.
         outer.top = 8;
         outer.right = 8;
       };
 
-      # Only workspaces 1-9, as in niri: binding alt-<letter> globally would
-      # also swallow macOS's option-key characters (alt-e, alt-u, …).
+      # Workspaces use cmd-1..9 (this takes tab switching from apps). Focus
+      # and move stay on alt-h/j/k/l, because Rex uses cmd-h/j/k/l. Layout
+      # and resize live in service mode, so cmd-slash, cmd-comma, cmd-minus,
+      # cmd-equal and cmd-enter stay with the apps. Tab stays on alt,
+      # because the Dock owns cmd-tab.
       mode.main.binding = {
-        alt-enter = "exec-and-forget open -na ${config.programs.wezterm.package}/Applications/WezTerm.app";
-
-        alt-slash = "layout tiles horizontal vertical";
-        alt-comma = "layout accordion horizontal vertical";
+        # darwin/default.nix turns off the Spotlight shortcut that owns cmd-space.
+        cmd-space = "exec-and-forget ${dmenuRun}/bin/dmenu_run";
 
         alt-h = "focus left";
         alt-j = "focus down";
@@ -53,18 +76,27 @@ in
         alt-shift-k = "move up";
         alt-shift-l = "move right";
 
-        alt-minus = "resize smart -50";
-        alt-equal = "resize smart +50";
-
         alt-tab = "workspace-back-and-forth";
         alt-shift-tab = "move-workspace-to-monitor --wrap-around next";
 
-        alt-shift-semicolon = "mode service";
+        cmd-shift-semicolon = "mode service";
       }
-      // forWorkspaces (ws: lib.nameValuePair "alt-${ws}" "workspace ${ws}")
-      // forWorkspaces (ws: lib.nameValuePair "alt-shift-${ws}" "move-node-to-workspace ${ws}");
+      // forWorkspaces (ws: lib.nameValuePair "cmd-${ws}" "workspace ${ws}")
+      // forWorkspaces (ws: lib.nameValuePair "cmd-shift-${ws}" "move-node-to-workspace ${ws}");
 
+      # Layout keys apply once and go back to main. Resize keys stay in
+      # service mode, so they repeat; esc goes back to main.
       mode.service.binding = {
+        slash = [
+          "layout tiles horizontal vertical"
+          "mode main"
+        ];
+        comma = [
+          "layout accordion horizontal vertical"
+          "mode main"
+        ];
+        minus = "resize smart -50";
+        equal = "resize smart +50";
         esc = [
           "reload-config"
           "mode main"

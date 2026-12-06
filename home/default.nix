@@ -15,6 +15,7 @@ let
 in
 {
   imports = [
+    ./programs/atuin.nix
     ./programs/bash.nix
     ./programs/bat.nix
     ./programs/bend.nix
@@ -43,6 +44,7 @@ in
   ++ lib.optionals gui [
     ./programs/aerospace.nix
     ./programs/niri.nix
+    ./programs/sketchybar.nix
     ./programs/waybar.nix
   ];
 

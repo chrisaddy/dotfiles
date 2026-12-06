@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   windowsProfile ? null,
   ...
 }:
@@ -10,9 +11,13 @@ let
   background = "a_motorcycle_parked_outside_a_restaurant.jpg";
 in
 {
-  xdg.configFile."wezterm/backgrounds".source = ../../bg;
+  # Not on macOS, where Rex is the terminal. Linux and WSL keep it: WSL copies
+  # the generated config to the Windows WezTerm.
+  xdg.configFile."wezterm/backgrounds" = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
+    source = ../../bg;
+  };
   programs.wezterm = {
-    enable = true;
+    enable = !pkgs.stdenv.hostPlatform.isDarwin;
     settings = {
       enable_scroll_bar = false;
       audible_bell = "Disabled";

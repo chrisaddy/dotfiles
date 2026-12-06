@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 
 {
   environment.systemPackages = [
@@ -21,8 +21,34 @@
   # stops Mission Control from rendering AeroSpace's tiny hidden windows.
   system.defaults.spaces.spans-displays = true;
   system.defaults.dock.expose-group-apps = true;
+  # Auto-hide the native menu bar, so that SketchyBar takes its place. The
+  # menu bar still slides in when the pointer touches the top edge.
+  system.defaults.NSGlobalDomain._HIHideMenuBar = true;
+
+  # Fonts for SketchyBar, which nixpkgs cannot ship because of their license.
+  # cleanup stays "none", so casks outside this list stay installed.
+  homebrew = {
+    enable = true;
+    casks = [
+      "font-sf-pro"
+      "sf-symbols"
+    ];
+  };
   # The user those per-user defaults are written for; activation runs as root.
   system.primaryUser = "chrisaddy";
+
+  # Free cmd-space for the AeroSpace launcher (dmenu_run): turn off the
+  # Spotlight shortcuts, 64 (search) and 65 (Finder search window, cmd-alt-space).
+  # This is not system.defaults.CustomUserPreferences, because that writes the
+  # whole AppleSymbolicHotKeys dict and erases the other shortcut settings.
+  # -dict-add changes only these two keys. activateSettings applies them
+  # without a log out.
+  system.activationScripts.postActivation.text = ''
+    sudo -u ${config.system.primaryUser} defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+      -dict-add 64 '<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>' \
+      -dict-add 65 '<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1572864</integer></array></dict></dict>'
+    sudo -u ${config.system.primaryUser} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+  '';
 
   # Auto-upgrade nix package and the daemon service
   nix.enable = false;
