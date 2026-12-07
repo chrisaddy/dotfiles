@@ -530,6 +530,18 @@ let
           # Only the new `:Obsidian <subcommand>` form. With the default
           # (true), obsidian.nvim 3.x shows a deprecation warning at startup.
           legacy_commands = false;
+          # The title is the note ID and file name (`My Note.md`), like the
+          # Obsidian app and the existing notes, instead of the default
+          # zettel ID (`1765123456-ABCD.md`). `/` would make a subdirectory,
+          # so it becomes `-`. With no title, use the date and time.
+          note_id_func.__raw = ''
+            function(title)
+              if title ~= nil and vim.trim(title) ~= "" then
+                return (vim.trim(title):gsub("/", "-"))
+              end
+              return os.date("%Y-%m-%d %H%M%S")
+            end
+          '';
           workspaces = [
             {
               name = "notes";
