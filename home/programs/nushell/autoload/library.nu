@@ -7,30 +7,38 @@
 # Keys in skim:
 #   enter   open the book in leaf
 #   ctrl-r  rename the book (title and author), then go back to skim
+#   alt-m   move the book to another category, then go back to skim
+#           (not ctrl-m: a terminal sends ctrl-m and enter as the same byte)
 #
 # `sk` comes from nu_plugin_skim (programs.nushell.plugins in nushell.nix).
 def library [] {
   let root = ($nu.home-dir | path join books)
   # nu_plugin_skim 0.32 returns only the selected item, not the key that
-  # accepted it (its --expect is disabled). So ctrl-r first creates this flag
-  # file and then accepts; the file tells ctrl-r from enter.
-  let flag = (mktemp --tmpdir library-rename.XXXXXX)
-  rm $flag
+  # accepted it (its --expect is disabled). So each action key first creates
+  # its own flag file and then accepts; the file that exists tells which key
+  # it was. `execute`, not `execute-silent`: the silent one does not wait,
+  # so skim can exit before the file exists.
+  let base = (mktemp --tmpdir library-action.XXXXXX)
+  rm $base
+  let actions = { rename: $"($base).rename", move: $"($base).move" }
+  let bind = {
+    ctrl-r: $"execute\(touch '($actions.rename)'\)+accept"
+    alt-m: $"execute\(touch '($actions.move)'\)+accept"
+  }
   loop {
     let books = (library-books $root)
     if ($books | is-empty) { return }
     let book = (
       library-rows $books
-      | sk --format {get row} --prompt "title or author> " --bind {ctrl-r: $"execute\(touch '($flag)'\)+accept"}
+      | sk --format {get row} --prompt "title or author> " --bind $bind
     )
-    let renaming = ($flag | path exists)
-    if $renaming { rm $flag }
+    let action = ($actions | transpose name file | where {|a| $a.file | path exists } | get -o 0.name)
+    $actions | values | where { path exists } | each { rm $in }
     if ($book | is-empty) { return }
-    if $renaming {
-      library-rename $book
-    } else {
-      leaf open $book.path
-      return
+    match $action {
+      rename => { library-rename $book }
+      move => { library-move $root $book }
+      _ => { leaf open $book.path; return }
     }
   }
 }
@@ -103,5 +111,26 @@ def library-rename [book: record] {
     input "Press Enter to go back."
     return
   }
+  mv $book.path $target
+}
+
+# Ask for a category with skim, then move the book into that directory.
+def library-move [root: path, book: record] {
+  let colors = { reading: green, unread: blue, finished: yellow }
+  let target_category = (
+    [reading unread finished]
+    | where $it != $book.category
+    | each {|c| { name: $c, row: $"(ansi ($colors | get $c))[($c)](ansi reset)" } }
+    | sk --format {get row} --prompt $"move ($book.title) to> "
+  )
+  if ($target_category | is-empty) { return }
+  let dir = ($root | path join $target_category.name)
+  let target = ($dir | path join ($book.path | path basename))
+  if ($target | path exists) {
+    print $"(ansi red)Not moved: ($target | path relative-to $root) exists.(ansi reset)"
+    input "Press Enter to go back."
+    return
+  }
+  mkdir $dir
   mv $book.path $target
 }
