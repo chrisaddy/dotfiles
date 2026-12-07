@@ -422,36 +422,10 @@ let
           ];
         };
       };
-      # avante = {
-      #   enable = true;
-      #   settings = {
-      #     provider = "claude";
-      #     behaviour = {
-      #       auto_suggestions = true;
-      #     };
-      #     inputs = {
-      #       provider = "snacks";
-      #       provider_opts = {
-      #         title = "Avante Input";
-      #         icon = " ";
-      #       };
-      #     };
-      #   };
-      # };
       bacon.enable = true;
       blink-cmp = {
         enable = true;
         settings = {
-          # Supermaven owns <Tab>. blink applies its keymaps buffer-locally on
-          # InsertEnter, which beats supermaven's global insert-mode map, so the
-          # preset's `snippet_forward` would otherwise get first refusal on every
-          # Tab. Leaving only `fallback` here makes blink hand the key straight to
-          # supermaven; snippet_forward moves to <C-l>, and <S-Tab> keeps the
-          # preset's snippet_backward (supermaven does not map it).
-          #
-          # This also has to be a real handoff rather than relying on
-          # supermaven's own fallback: when it has no suggestion it feedkeys a
-          # noremap <Tab>, which inserts a literal tab and never reaches blink.
           keymap = {
             preset = "default";
             "<Tab>" = [ "fallback" ];
@@ -541,6 +515,17 @@ let
       harpoon.enable = true;
       lualine.enable = true;
       neogit.enable = true;
+      obsidian = {
+        enable = true;
+        settings = {
+          workspaces = [
+            {
+              name = "notes";
+              path = "~/notes";
+            }
+          ];
+        };
+      };
       octo.enable = true;
       oil.enable = true;
       lazygit = {
