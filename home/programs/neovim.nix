@@ -518,6 +518,9 @@ let
       obsidian = {
         enable = true;
         settings = {
+          # Only the new `:Obsidian <subcommand>` form. With the default
+          # (true), obsidian.nvim 3.x shows a deprecation warning at startup.
+          legacy_commands = false;
           workspaces = [
             {
               name = "notes";
