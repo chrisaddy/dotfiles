@@ -53,6 +53,10 @@ in
     enable = true;
     loadSessionVariables = true;
 
+    # `sk`: skim as a nu command that takes and returns structured data.
+    # library.nu in ./nushell/autoload uses it.
+    plugins = [ pkgs.nushellPlugins.skim ];
+
     # Pinned to nu's OWN per-platform default, not to xdg. The module would
     # follow `xdg.enable = true` and write ~/.config/nushell on both platforms,
     # which silently breaks on darwin: nu only looks there when
