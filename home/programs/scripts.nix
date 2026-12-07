@@ -36,9 +36,12 @@ let
   # `update` is simply unreachable from the login shell.
   upd = pkgs.writeShellApplication {
     name = "upd";
+    # No `nix` here: it would shadow the system Nix that runs the daemon
+    # (nixpkgs' 2.35 against a 2.31 daemon). `nh clean` re-executes as root,
+    # and root opens the store directly instead of through the daemon, so a
+    # newer Nix would work on the same store as the older daemon.
     runtimeInputs = with pkgs; [
       git
-      nix
       nh
       coreutils
     ];
@@ -69,7 +72,18 @@ let
       # programs.bash.enable makes HM's file. Without it activation aborts with
       # "Existing file ... would be clobbered" and the whole update stops.
       nh home switch . -b backup -c "$(whoami)@$platform"
-      nh clean all
+      # The nix-daemon worker of each open `devenv shell` holds a shared lock
+      # on /nix/var/nix/gc.lock for the life of the shell. `nix store gc`
+      # needs it exclusively and waits with no timeout, so a devenv shell
+      # left open in some tab made upd hang here for hours. Prune old
+      # generations either way; collect garbage only when no shell blocks it.
+      if pgrep -f "devenv shell" >/dev/null; then
+        echo "==> Skipping garbage collection: open devenv shells hold the GC lock:"
+        pgrep -fl "devenv shell"
+        nh clean all --no-gc
+      else
+        nh clean all
+      fi
       git add -A
       # A clean tree is not a failure; skip the commit and still push whatever
       # is already local.

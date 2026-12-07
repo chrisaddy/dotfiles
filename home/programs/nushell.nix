@@ -8,6 +8,8 @@ let
   # nu does not expand `$HOME` inside strings, so bake the literal path in.
   expandHome = lib.replaceStrings [ "$HOME" ] [ config.home.homeDirectory ];
 
+  autoloadDir = ./nushell/autoload;
+
   # Single source of truth for env: nushell never sources hm-session-vars.sh
   # (it is POSIX), so generate the same variables from the same attrset the
   # POSIX shells get. Adding a var to home.sessionVariables reaches nu too.
@@ -226,5 +228,17 @@ in
     "nushell/config.nu".source =
       config.home.file."Library/Application Support/nushell/config.nu".source;
     "nushell/env.nu".source = config.home.file."Library/Application Support/nushell/env.nu".source;
+    "nushell/autoload" = {
+      source = autoloadDir;
+      recursive = true;
+    };
+  };
+
+  # Personal commands, one .nu file per topic. nu sources every file in
+  # $nu.user-autoload-dirs (<config dir>/autoload) at startup, after
+  # config.nu. Mirrored above for the XDG_CONFIG_HOME case.
+  home.file."${config.programs.nushell.configDir}/autoload" = {
+    source = autoloadDir;
+    recursive = true;
   };
 }
