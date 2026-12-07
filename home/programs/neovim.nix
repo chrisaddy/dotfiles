@@ -105,6 +105,15 @@ let
         pattern = "[^l]*";
         command = "cwindow";
       }
+      # obsidian.nvim's UI (checkboxes, hidden link syntax) needs conceal,
+      # and warns at startup when 'conceallevel' is 0. Set it for markdown
+      # only; a global value would also hide characters in other file types,
+      # such as the quotes in JSON.
+      {
+        event = "FileType";
+        pattern = "markdown";
+        command = "setlocal conceallevel=2";
+      }
     ];
 
     # nvim sets 'background' from the terminal's light/dark report, and
