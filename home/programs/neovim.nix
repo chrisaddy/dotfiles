@@ -114,6 +114,29 @@ let
         pattern = "markdown";
         command = "setlocal conceallevel=2";
       }
+      # gopls formats with gofmt, which does not add or remove imports. Run
+      # its organizeImports code action before the write, synchronously, so
+      # the saved file has the final import block. This autocmd is defined
+      # at startup, before lsp-format adds its own BufWritePre on LspAttach,
+      # so the imports change first and the format runs on the result.
+      {
+        event = "BufWritePre";
+        pattern = "*.go";
+        callback.__raw = ''
+          function(args)
+            local client = vim.lsp.get_clients({ bufnr = args.buf, name = "gopls" })[1]
+            if not client then return end
+            local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+            params.context = { only = { "source.organizeImports" }, diagnostics = {} }
+            local res = client:request_sync("textDocument/codeAction", params, 1000, args.buf)
+            for _, action in ipairs((res and res.result) or {}) do
+              if action.edit then
+                vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+              end
+            end
+          end
+        '';
+      }
     ];
 
     # nvim sets 'background' from the terminal's light/dark report, and
@@ -577,6 +600,15 @@ let
           docker_compose_language_service.enable = true;
           dockerls.enable = true;
           ghcide.enable = true;
+          # Needs `go` on PATH at runtime; it comes from the user profile, not
+          # from this module. lsp-format formats Go on save through it (gofmt).
+          gopls = {
+            enable = true;
+            settings.gopls = {
+              staticcheck = true;
+              usePlaceholders = true;
+            };
+          };
           helm_ls.enable = true;
           html.enable = true;
           htmx.enable = true;
@@ -623,6 +655,10 @@ let
         grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
           bash
           c
+          go
+          gomod
+          gosum
+          gowork
           json
           lua
           make
