@@ -58,6 +58,7 @@ in
         blender
         # SSL certs (needed for nix-installed tools on macOS)
         cacert
+        codegraph
 
         # Core tools
         bandwhich
