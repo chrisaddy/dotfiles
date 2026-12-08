@@ -637,19 +637,6 @@ let
       lsp-format.enable = true;
       web-devicons.enable = true;
       snacks.enable = true;
-      # Inline (ghost text) completion, the half of Cody that claudecode does not
-      # cover. The free tier needs a one-off `:SupermavenUseFree`; no credential
-      # is stored in this repo.
-      supermaven = {
-        enable = true;
-        settings = {
-          keymaps = {
-            accept_suggestion = "<Tab>";
-            accept_word = "<C-j>";
-            clear_suggestions = "<C-]>";
-          };
-        };
-      };
       treesitter = {
         enable = true;
         grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
