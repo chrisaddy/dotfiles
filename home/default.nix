@@ -59,6 +59,7 @@ in
         # SSL certs (needed for nix-installed tools on macOS)
         cacert
         codegraph
+        duckdb
 
         # Core tools
         bandwhich
