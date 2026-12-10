@@ -61,6 +61,8 @@ in
         codegraph
         duckdb
 
+        sioyek
+
         # Core tools
         bandwhich
         cloc
