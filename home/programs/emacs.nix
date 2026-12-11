@@ -29,7 +29,6 @@
     ;; default, so Org's TAB folding would never be reached. Must be set
     ;; before evil loads.
     (setq evil-want-C-i-jump nil)
-    (evil-mode 1)
     (global-evil-leader-mode)
     ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
     ;; the agenda only top-level ones, so the Markdown notes are untouched.
@@ -67,6 +66,10 @@
         (t :foreground "#ff9e64")))
      '(line-number-major-tick ((((type tty)) :background "unspecified-bg")))
      '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
+
+    (evil-mode 1)
+    (evil-leader/set-leader "<SPC>")
+      
   '';
   };
 
