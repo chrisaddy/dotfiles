@@ -19,6 +19,7 @@
       epkgs.undo-tree
       epkgs.undo-fu
       epkgs.vertico
+      epkgs.which-key
     ];
   extraConfig = ''
     (menu-bar-mode -1)
@@ -72,6 +73,8 @@
     (evil-mode 1)
     (vertico-mode)
     (marginalia-mode)
+    (which-key-mode 1)
+    (setq which-key-idle-delay 0.3)
     (evil-leader/set-leader "<SPC>")
     (evil-leader/set-key
       "<SPC>" 'execute-extended-command)
