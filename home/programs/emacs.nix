@@ -75,6 +75,8 @@
     (evil-leader/set-leader "<SPC>")
     (evil-leader/set-key
       "<SPC>" 'execute-extended-command)
+
+    (define-key minibuffer-local-map (kbd "ESC ESC") #'abort-recursive-edit)
       
   '';
   };
