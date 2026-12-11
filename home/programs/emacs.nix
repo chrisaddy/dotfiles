@@ -7,13 +7,13 @@
     enable = true;
     package = pkgs.emacs;
     extraPackages = epkgs: [
+      epkgs.general
       epkgs.marginalia
       epkgs.nix-mode
       epkgs.nixfmt
       # ELPA's Org release; newer than the copy bundled with Emacs.
       epkgs.org
       epkgs.evil
-      epkgs.evil-leader
       epkgs.evil-org
       epkgs.tokyo-night
       epkgs.undo-tree
@@ -32,7 +32,6 @@
     ;; default, so Org's TAB folding would never be reached. Must be set
     ;; before evil loads.
     (setq evil-want-C-i-jump nil)
-    (global-evil-leader-mode)
     ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
     ;; the agenda only top-level ones, so the Markdown notes are untouched.
     (setq org-directory "~/notes"
@@ -75,7 +74,10 @@
     (marginalia-mode)
     (which-key-mode 1)
     (setq which-key-idle-delay 0.1)
-    (evil-leader/set-leader "<SPC>")
+    (general-create-definer rune/leader-keys
+     :keymaps '(normal insert visual emacs)
+     :prefix "SPC"
+     :global-prefix "SPC")
     (evil-leader/set-key
       "<SPC>" 'execute-extended-command
       "ff" #'find-file
