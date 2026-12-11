@@ -9,7 +9,10 @@
     extraPackages = epkgs: [
       epkgs.nix-mode
       epkgs.nixfmt
+      # ELPA's Org release; newer than the copy bundled with Emacs.
+      epkgs.org
       epkgs.evil
+      epkgs.evil-org
       epkgs.tokyo-night
       epkgs.undo-tree
       epkgs.undo-fu
@@ -21,7 +24,24 @@
     (scroll-bar-mode -1)
     (setq display-line-numbers-type 'relative)
     (global-display-line-numbers-mode 1)
+    ;; A terminal sends TAB as C-i, which evil binds to jump-forward by
+    ;; default, so Org's TAB folding would never be reached. Must be set
+    ;; before evil loads.
+    (setq evil-want-C-i-jump nil)
     (evil-mode 1)
+    ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
+    ;; the agenda only top-level ones, so the Markdown notes are untouched.
+    (setq org-directory "~/notes"
+          org-agenda-files (list org-directory)
+          org-default-notes-file (expand-file-name "inbox.org" org-directory))
+    ;; The global bindings the Org manual recommends.
+    (global-set-key (kbd "C-c a") #'org-agenda)
+    (global-set-key (kbd "C-c c") #'org-capture)
+    (global-set-key (kbd "C-c l") #'org-store-link)
+    (add-hook 'org-mode-hook #'evil-org-mode)
+    (with-eval-after-load 'org-agenda
+      (require 'evil-org-agenda)
+      (evil-org-agenda-set-keys))
     (load-theme 'tokyo-night t)
     ;; On terminal frames, let the terminal's own background show through
     ;; instead of the theme's. "unspecified-bg" is Emacs' name for the
