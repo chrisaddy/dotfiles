@@ -73,7 +73,7 @@
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
-    (setq which-key-idle-delay 0.1)
+    ;(setq which-key-idle-delay 0.1)
     (general-evil-setup)
     (general-create-definer my/leader-keys
      :states '(normal insert visual emacs motion)
