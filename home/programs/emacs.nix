@@ -78,10 +78,10 @@
      :keymaps '(normal insert visual emacs)
      :prefix "SPC"
      :global-prefix "SPC")
-    (evil-leader/set-key
-      "<SPC>" 'execute-extended-command
-      "ff" #'find-file
-    )
+    ;(evil-leader/set-key
+    ;  "<SPC>" 'execute-extended-command
+    ;  "ff" #'find-file
+    ;)
 
     (define-key minibuffer-local-map (kbd "<escape>") #'abort-recursive-edit)
       
