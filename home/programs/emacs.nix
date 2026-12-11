@@ -70,7 +70,7 @@
     (evil-mode 1)
     (evil-leader/set-leader "<SPC>")
     (evil-leader/set-key
-      "<SPC>" execute-extended-command)
+      "<SPC>" 'execute-extended-command)
       
   '';
   };
