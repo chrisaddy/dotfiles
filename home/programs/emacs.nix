@@ -11,5 +11,8 @@
       epkgs.nixfmt
       epkgs.evil
     ];
+  extraConfig = ''
+    (evil-mode 1)
+  '';
   };
 }
