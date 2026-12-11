@@ -16,7 +16,7 @@
     ];
   extraConfig = ''
     (evil-mode 1)
-    (load-theme tokyo-night)
+    (load-theme 'tokyo-night)
   '';
   };
 }
