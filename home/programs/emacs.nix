@@ -8,6 +8,7 @@
     package = pkgs.emacs;
     extraPackages = epkgs: [
       epkgs.general
+      epkgs.lsp-mode
       epkgs.marginalia
       epkgs.nix-mode
       epkgs.nixfmt
@@ -88,7 +89,6 @@
       "o"   '(:ignore t :which-key "org")
       "oa"  '(org-agenda :which-key "org agenda")
       "oc"  '(org-capture :which-key "org capture")
-      "otl" '(org-todo-list :which-key "org todo list")
       "SPC" '(execute-extended-command :which-key "M-x"))
 
     (define-key minibuffer-local-map (kbd "<escape>") #'abort-recursive-edit)
