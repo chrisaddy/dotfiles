@@ -10,6 +10,8 @@
       epkgs.nix-mode
       epkgs.nixfmt
       epkgs.evil
+      epkgs.undo-tree
+      epkgs.undo-fu
     ];
   extraConfig = ''
     (evil-mode 1)
