@@ -74,10 +74,15 @@
     (marginalia-mode)
     (which-key-mode 1)
     (setq which-key-idle-delay 0.1)
-    (general-create-definer my-leader-def
-     :keymaps '(normal insert visual emacs)
+    (general-evil-setup)
+    (general-create-definer my/leader-keys
+     :states '(normal insert visual emacs motion)
+     :keymaps 'override
      :prefix "SPC"
-     :global-prefix "SPC")
+     :global-prefix "M-SPC")
+    (my/leader-keys
+      "f" '(:ignore t :which-key "files")
+      "ff" '(find-file :which-key "find file"))
     ;(evil-leader/set-key
     ;  "<SPC>" 'execute-extended-command
     ;  "ff" #'find-file
