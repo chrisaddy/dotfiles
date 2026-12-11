@@ -51,11 +51,20 @@
     ;; base background; panels like the mode line and region keep theirs.
     ;; Specs in the `user' theme layer over the active theme on every face
     ;; recalculation, and the `(type tty)' condition leaves GUI frames alone.
+    ;;
+    ;; The theme draws line numbers in #363b54, close to invisible on a dark
+    ;; terminal. These use its own dark5 (#737aa2) instead, with the current
+    ;; line in its orange as Neovim's tokyonight does. Overriding the palette
+    ;; entry rather than the faces would also recolor ANSI black in shells.
     (custom-set-faces
      '(default ((((type tty)) :background "unspecified-bg")))
      '(fringe ((((type tty)) :background "unspecified-bg")))
-     '(line-number ((((type tty)) :background "unspecified-bg")))
-     '(line-number-current-line ((((type tty)) :background "unspecified-bg")))
+     '(line-number
+       ((((type tty)) :background "unspecified-bg" :foreground "#737aa2")
+        (t :foreground "#737aa2")))
+     '(line-number-current-line
+       ((((type tty)) :background "unspecified-bg" :foreground "#ff9e64")
+        (t :foreground "#ff9e64")))
      '(line-number-major-tick ((((type tty)) :background "unspecified-bg")))
      '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
   '';
