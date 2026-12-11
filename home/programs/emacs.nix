@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   ...
 }:
@@ -452,6 +453,18 @@ in
   # Every terminal in use here (WezTerm, Ghostty, tmux with Tc) does 24-bit.
   systemd.user.services.emacs.Service.Environment = [ "COLORTERM=truecolor" ];
   launchd.agents.emacs.config.EnvironmentVariables.COLORTERM = "truecolor";
+
+  # A terminal frame is set up by the *server's* ncurses, so the terminal
+  # type has to be in the daemon's terminfo search path; the client's does
+  # not count. launchd gives the agent a bare environment, and Nix's ncurses
+  # leaves out xterm-kitty (the TERM Tern sets), so `emacsclient -nw` failed
+  # with "Terminal type xterm-kitty is not defined". The systemd unit starts
+  # through a login shell and already gets this from hm-session-vars.
+  launchd.agents.emacs.config.EnvironmentVariables.TERMINFO_DIRS = builtins.concatStringsSep ":" [
+    "${pkgs.kitty.terminfo}/share/terminfo"
+    "${config.home.profileDirectory}/share/terminfo"
+    "/usr/share/terminfo"
+  ];
 
   # `-c -nw` opens a new terminal frame in the current terminal, like
   # `emacs -nw` would.
