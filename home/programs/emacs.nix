@@ -74,7 +74,7 @@
     (marginalia-mode)
     (which-key-mode 1)
     (setq which-key-idle-delay 0.1)
-    (general-create-definer rune/leader-keys
+    (general-create-definer my-leader-def
      :keymaps '(normal insert visual emacs)
      :prefix "SPC"
      :global-prefix "SPC")
