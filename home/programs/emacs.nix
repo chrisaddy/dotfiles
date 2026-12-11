@@ -19,8 +19,23 @@
     (toggle-scroll-bar -1)
     (tool-bar-mode -1)
     (scroll-bar-mode -1)
+    (setq display-line-numbers-type 'relative)
+    (global-display-line-numbers-mode +1)
     (evil-mode 1)
     (load-theme 'tokyo-night t)
+    ;; On terminal frames, let the terminal's own background show through
+    ;; instead of the theme's. "unspecified-bg" is Emacs' name for the
+    ;; terminal default. These faces are the ones the theme paints with its
+    ;; base background; panels like the mode line and region keep theirs.
+    ;; Specs in the `user' theme layer over the active theme on every face
+    ;; recalculation, and the `(type tty)' condition leaves GUI frames alone.
+    (custom-set-faces
+     '(default ((((type tty)) :background "unspecified-bg")))
+     '(fringe ((((type tty)) :background "unspecified-bg")))
+     '(line-number ((((type tty)) :background "unspecified-bg")))
+     '(line-number-current-line ((((type tty)) :background "unspecified-bg")))
+     '(line-number-major-tick ((((type tty)) :background "unspecified-bg")))
+     '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
   '';
   };
 
