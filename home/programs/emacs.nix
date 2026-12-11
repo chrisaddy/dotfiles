@@ -70,6 +70,8 @@
      '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
 
     (evil-mode 1)
+    (vertico-mode)
+    (marginalia-mode)
     (evil-leader/set-leader "<SPC>")
     (evil-leader/set-key
       "<SPC>" 'execute-extended-command)
