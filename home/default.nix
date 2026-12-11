@@ -20,6 +20,7 @@ in
     ./programs/bat.nix
     ./programs/bend.nix
     ./programs/btm.nix
+    ./programs/emacs.nix
     ./programs/lazygit.nix
     ./programs/mise.nix
     ./programs/neovim.nix
@@ -27,8 +28,6 @@ in
     ./programs/scripts.nix
     ./programs/starship.nix
     ./programs/tmux.nix
-    # ./programs/yazi.nix
-    # ./programs/zellij.nix
     ./programs/zoxide.nix
     ./programs/zsh.nix
   ]
