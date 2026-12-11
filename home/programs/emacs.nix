@@ -7,6 +7,7 @@
     enable = true;
     package = pkgs.emacs;
     extraPackages = epkgs: [
+      epkgs.marginalia
       epkgs.nix-mode
       epkgs.nixfmt
       # ELPA's Org release; newer than the copy bundled with Emacs.
@@ -17,6 +18,7 @@
       epkgs.tokyo-night
       epkgs.undo-tree
       epkgs.undo-fu
+      epkgs.vertico
     ];
   extraConfig = ''
     (menu-bar-mode -1)
