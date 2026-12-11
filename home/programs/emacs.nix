@@ -87,6 +87,8 @@
       "ff"  '(find-file :which-key "find file")
       "o"   '(:ignore t :which-key "org")
       "oa"  '(org-agenda :which-key "org agenda")
+      "oc"  '(org-capture :which-key "org capture")
+      "otl" '(org-todo-list :which-key "org todo list")
       "SPC" '(execute-extended-command :which-key "M-x"))
 
     (define-key minibuffer-local-map (kbd "<escape>") #'abort-recursive-edit)
