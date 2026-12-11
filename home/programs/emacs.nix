@@ -82,7 +82,8 @@
      :global-prefix "M-SPC")
     (my/leader-keys
       "f" '(:ignore t :which-key "files")
-      "ff" '(find-file :which-key "find file"))
+      "ff" '(find-file :which-key "find file")
+      "SPC" '(execute-extended-command :which-key "M-x"))
     ;(evil-leader/set-key
     ;  "<SPC>" 'execute-extended-command
     ;  "ff" #'find-file
