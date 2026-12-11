@@ -81,13 +81,11 @@
      :prefix "SPC"
      :global-prefix "M-SPC")
     (my/leader-keys
+      "b" '(:ignore t :which-key "buffers")
+      "bb" '(switch-to-buffer :which-key "switch buffers")
       "f" '(:ignore t :which-key "files")
       "ff" '(find-file :which-key "find file")
       "SPC" '(execute-extended-command :which-key "M-x"))
-    ;(evil-leader/set-key
-    ;  "<SPC>" 'execute-extended-command
-    ;  "ff" #'find-file
-    ;)
 
     (define-key minibuffer-local-map (kbd "<escape>") #'abort-recursive-edit)
       
