@@ -74,7 +74,7 @@
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
-    (setq which-key-idle-delay 0.3)
+    (setq which-key-idle-delay 0.1)
     (evil-leader/set-leader "<SPC>")
     (evil-leader/set-key
       "<SPC>" 'execute-extended-command)
