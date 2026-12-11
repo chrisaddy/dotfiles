@@ -10,6 +10,7 @@
       epkgs.nix-mode
       epkgs.nixfmt
       epkgs.evil
+      epkgs.tokyo-night
       epkgs.undo-tree
       epkgs.undo-fu
     ];
