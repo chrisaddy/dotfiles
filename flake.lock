@@ -1,5 +1,74 @@
 {
   "nodes": {
+    "bend": {
+      "inputs": {
+        "nixpkgs": [
+          "bolt",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796920048,
+        "narHash": "sha256-rXhYcC/gfr+7mgLUMpFldNh4w+6thZLWcMqgOXex4bs=",
+        "owner": "bendlang",
+        "repo": "bend",
+        "rev": "24cb8940881f80e3123d868f57f18c60592c7a8b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bendlang",
+        "repo": "bend",
+        "rev": "24cb8940881f80e3123d868f57f18c60592c7a8b",
+        "type": "github"
+      }
+    },
+    "bolt": {
+      "inputs": {
+        "bend": "bend",
+        "ez": "ez",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796929211,
+        "narHash": "sha256-sF0tplI4hZaY/Rcd13cHBOPR3aU+jjMSqKPJ5cMzADY=",
+        "owner": "Emerging-Patterns",
+        "repo": "bolt",
+        "rev": "919444baf411e27b9e51328dd6c7db7cfbb1e104",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Emerging-Patterns",
+        "repo": "bolt",
+        "type": "github"
+      }
+    },
+    "ez": {
+      "inputs": {
+        "bend": [
+          "bolt",
+          "bend"
+        ],
+        "nixpkgs": [
+          "bolt",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794865056,
+        "narHash": "sha256-kMGpmxQzw3ZdNE5xl7+aDD3lms+kg05BDOQKduls/Wo=",
+        "owner": "Emerging-Patterns",
+        "repo": "ez",
+        "rev": "86e968fa2adbe1b4fc9d5b2f76636c4b3d52927e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Emerging-Patterns",
+        "repo": "ez",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -101,6 +170,7 @@
     },
     "root": {
       "inputs": {
+        "bolt": "bolt",
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",

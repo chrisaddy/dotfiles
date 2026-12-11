@@ -144,7 +144,14 @@ in
         nixfmt # :lang nix — format (nixfmt-rfc-style is now an alias for this)
         rust-analyzer
         rustfmt # :lang rust — format-on-save
+        clippy # rust-analyzer's check on save (cargo clippy)
         lldb
+        clang-tools # clangd, clang-format, clang-tidy
+        # Haskell. haskell-language-server is built for this ghc; the wrapper
+        # picks it when a project uses the same version.
+        ghc
+        cabal-install
+        haskell-language-server
         # marksman
         markdown-oxide
         yaml-language-server # :lang yaml

@@ -15,6 +15,11 @@
       url = "github:nix-community/nixvim";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Linter, formatter and language server for Bend 2; not in nixpkgs.
+    bolt = {
+      url = "github:Emerging-Patterns/bolt";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -23,6 +28,7 @@
       home-manager,
       nix-darwin,
       nixvim,
+      bolt,
       ...
     }:
     let
@@ -63,6 +69,7 @@
               gui
               windowsProfile
               nixvim
+              bolt
               ;
           };
         };
@@ -81,7 +88,7 @@
               headless = false;
               gui = true;
               windowsProfile = null;
-              inherit nixvim;
+              inherit nixvim bolt;
             };
           }
         ];

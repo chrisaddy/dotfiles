@@ -33,7 +33,7 @@ nix build '.#homeConfigurations.chrisaddy@darwin.activationPackage' --dry-run
 
 ### Flake Structure
 ```
-flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim)
+flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim, bolt)
 bootstrap.sh           # Zero-to-configured setup script
 darwin/
   default.nix          # nix-darwin system config (system packages, platform)
@@ -125,6 +125,27 @@ the editor from a shell; launched from a GUI launcher it will not see the opam
 binaries.
 
 OCaml is excluded from headless mode (`exedev@linux`).
+
+### Emacs IDE support
+
+`home/programs/emacs.nix` sets up lsp-mode, Corfu, Flymake and dape for Rust,
+Python, C, Haskell and Bend 2. Language servers come from PATH, not store paths,
+so a project's `.envrc` (applied per buffer by `envrc`) can swap in its own
+toolchain. Python uses basedpyright and ruff; C uses clangd; Haskell uses
+`haskell-language-server-wrapper`, built for the profile's `ghc`. Bend uses
+`bolt lsp`, from the `bolt` flake input. The `bend-mode` major mode is
+defined inline because no package provides one.
+
+- Emacs 31 skips Flymake backends outside `trusted-content` unless a backend
+  is marked `flymake-always-safe`. The config marks lsp-mode's backend safe and
+  makes it the only backend in LSP buffers. Without that, LSP buffers show
+  no diagnostics.
+- The `bolt` wrapper puts its own Bend (2.0.38 or later) first on its PATH.
+  Its checker can therefore be newer than the `bend2` that nixpkgs puts in
+  the profile.
+- Python debugging runs debugpy's adapter from a Nix Python that is not on
+  PATH. The program runs under the project's interpreter (`.venv`, `venv`,
+  then `python3`), which does not need debugpy installed.
 
 ### Environment
 - Editor: nvim (neovim)
