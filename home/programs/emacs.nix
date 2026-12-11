@@ -16,7 +16,7 @@
     ];
   extraConfig = ''
     (evil-mode 1)
-    (load-theme 'tokyo-night-moon t)
+    (load-theme 'tokyo-night t)
   '';
   };
 
@@ -28,5 +28,5 @@
   # client has a DISPLAY, a terminal frame otherwise; `emacs -nw` still works.
   # Aliases only reach interactive shells, so `emacs --batch` in scripts keeps
   # running the real binary.
-  home.shellAliases.emacs = "emacsclient -c";
+  home.shellAliases.emacs = "emacsclient -c -nw";
 }
