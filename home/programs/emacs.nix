@@ -16,6 +16,9 @@
     ];
   extraConfig = ''
     (menu-bar-mode -1)
+    (toggle-scroll-bar -1)
+    (tool-bar-mode -1)
+    (scroll-bar-mode -1)
     (evil-mode 1)
     (load-theme 'tokyo-night t)
   '';
@@ -25,8 +28,15 @@
   # shell, so it sees the Nix profile's PATH) and as a launchd agent on macOS.
   services.emacs.enable = true;
 
-  # `-c` opens a new frame the way plain `emacs` would: graphical when the
-  # client has a DISPLAY, a terminal frame otherwise; `emacs -nw` still works.
+  # Emacs decides a terminal frame's color depth from COLORTERM in the
+  # *server's* environment, not the client's, so without this every
+  # `emacsclient -nw` frame gets 256 colors and themes come out quantized.
+  # Every terminal in use here (WezTerm, Ghostty, tmux with Tc) does 24-bit.
+  systemd.user.services.emacs.Service.Environment = [ "COLORTERM=truecolor" ];
+  launchd.agents.emacs.config.EnvironmentVariables.COLORTERM = "truecolor";
+
+  # `-c -nw` opens a new terminal frame in the current terminal, like
+  # `emacs -nw` would.
   # Aliases only reach interactive shells, so `emacs --batch` in scripts keeps
   # running the real binary.
   home.shellAliases.emacs = "emacsclient -c -nw";
