@@ -12,6 +12,7 @@
       # ELPA's Org release; newer than the copy bundled with Emacs.
       epkgs.org
       epkgs.evil
+      epkgs.evil-leader
       epkgs.evil-org
       epkgs.tokyo-night
       epkgs.undo-tree
@@ -29,6 +30,7 @@
     ;; before evil loads.
     (setq evil-want-C-i-jump nil)
     (evil-mode 1)
+    (global-evil-leader-mode)
     ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
     ;; the agenda only top-level ones, so the Markdown notes are untouched.
     (setq org-directory "~/notes"
