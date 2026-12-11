@@ -15,6 +15,7 @@
       epkgs.undo-fu
     ];
   extraConfig = ''
+    (menu-bar-mode -1)
     (evil-mode 1)
     (load-theme 'tokyo-night t)
   '';
