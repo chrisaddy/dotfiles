@@ -147,6 +147,15 @@ defined inline because no package provides one.
   PATH. The program runs under the project's interpreter (`.venv`, `venv`,
   then `python3`), which does not need debugpy installed.
 
+### Emacs file manager
+
+Dirvish replaces Dired everywhere. Its buffers are still `dired-mode`, so
+evil-collection's Dired keys apply, with Dirvish's own keys layered on top in
+`dirvish-mode-map`. Listings use GNU `ls` from coreutils, because macOS's
+BSD `ls` lacks the long options. The preview tools (vips, poppler,
+ffmpegthumbnailer, mediainfo, ImageMagick, 7-Zip) and the Nerd Font symbols
+are referenced only when `gui` is true, since their output is images.
+
 ### Emacs reading and flashcards
 
 - PDFs open in pdf-tools, which needs a graphical frame to draw pages. A

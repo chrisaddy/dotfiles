@@ -1,6 +1,8 @@
 {
   config,
   pkgs,
+  lib,
+  gui,
   ...
 }:
 let
@@ -50,6 +52,7 @@ in
     extraPackages = epkgs: [
       epkgs.corfu
       epkgs.dape
+      epkgs.dirvish
       epkgs.envrc
       epkgs.general
       epkgs.haskell-mode
@@ -57,6 +60,8 @@ in
       epkgs.lsp-mode
       epkgs.lsp-pyright
       epkgs.marginalia
+      # File icons in Dirvish.
+      epkgs.nerd-icons
       epkgs.nix-mode
       epkgs.nixfmt
       # ELPA's Org release; newer than the copy bundled with Emacs.
@@ -197,6 +202,50 @@ in
        (if (derived-mode-p 'pdf-view-mode)
            #'pdf-annot-add-highlight-markup-annotation
          #'org-remark-mark)))
+
+    ;;; Files: Dirvish takes over Dired everywhere (directories opened with
+    ;; find-file, dired-jump, projectile). Its buffers are still dired-mode,
+    ;; so Dired commands and evil-collection's Dired keys keep working.
+    ;; GNU ls, because macOS's BSD ls has none of these long options.
+    (setq insert-directory-program "${pkgs.coreutils}/bin/ls"
+          dired-listing-switches
+          "-l --almost-all --human-readable --group-directories-first --no-group")
+    (setq dirvish-attributes
+          '(nerd-icons subtree-state collapse vc-state file-size)
+          ;; Read when dirvish-quick-access loads, so it must be set first.
+          dirvish-quick-access-entries
+          '(("h" "~/" "home")
+            ("d" "~/Downloads/" "downloads")
+            ("n" "~/notes/" "notes")
+            ("p" "~/projects/" "projects")
+            ("D" "~/dotfiles/" "dotfiles")))
+    ${lib.optionalString gui ''
+      ;; Preview thumbnails are images, which only graphical frames draw.
+      (setq dirvish-vipsthumbnail-program "${pkgs.vips}/bin/vipsthumbnail"
+            dirvish-ffmpegthumbnailer-program
+            "${pkgs.ffmpegthumbnailer}/bin/ffmpegthumbnailer"
+            dirvish-epub-thumbnailer-program
+            "${pkgs.epub-thumbnailer}/bin/epub-thumbnailer"
+            dirvish-mediainfo-program "${pkgs.mediainfo}/bin/mediainfo"
+            dirvish-magick-program "${pkgs.imagemagick}/bin/magick"
+            dirvish-pdfinfo-program "${pkgs.poppler-utils}/bin/pdfinfo"
+            dirvish-pdftoppm-program "${pkgs.poppler-utils}/bin/pdftoppm"
+            dirvish-7z-program "${pkgs._7zz}/bin/7zz")
+    ''}
+    (dirvish-override-dired-mode 1)
+    ;; The override mode loads dirvish at once, before evil. evil-define-key*
+    ;; is the function form: the macro would compile to a plain call.
+    (with-eval-after-load 'dirvish
+      (with-eval-after-load 'evil
+        (evil-define-key* 'normal dirvish-mode-map
+          (kbd "q") #'dirvish-quit
+          (kbd "TAB") #'dirvish-subtree-toggle
+          (kbd "?") #'dirvish-dispatch
+          (kbd "a") #'dirvish-quick-access
+          (kbd "f") #'dirvish-file-info-menu
+          (kbd "s") #'dirvish-quicksort
+          (kbd "N") #'dirvish-narrow
+          (kbd "M-t") #'dirvish-layout-toggle)))
     (load-theme 'tokyo-night t)
     ;; On terminal frames, let the terminal's own background show through
     ;; instead of the theme's. "unspecified-bg" is Emacs' name for the
@@ -248,6 +297,8 @@ in
       "bk"  '(kill-buffer :which-key "kill buffer")
       "f"   '(:ignore t :which-key "files")
       "ff"  '(find-file :which-key "find file")
+      "fd"  '(dirvish :which-key "file manager")
+      "ft"  '(dirvish-side :which-key "file tree")
       "p"   '(:keymap projectile-command-map :package projectile :which-key "projects")
       "o"   '(:ignore t :which-key "org")
       "oa"  '(org-agenda :which-key "org agenda")
@@ -294,12 +345,12 @@ in
       "dr"  '(dape-restart :which-key "restart")
       "dw"  '(dape-watch-dwim :which-key "watch")
       "SPC" '(execute-extended-command :which-key "M-x")
-      "w"   '(ignore t :which-key "windows")
+      "w"   '(:ignore t :which-key "windows")
       "wh"  '(windmove-left :which-key "focus window left")
       "wj"  '(windmove-down :which-key "focus window down")
       "wk"  '(windmove-up :which-key "focus window up")
       "wl"  '(windmove-right :which-key "focus window right")
-      "wn"  '(split-window-down :which-key "split window down")
+      "wn"  '(split-window-below :which-key "split window down")
       "w/"  '(split-window-right :which-key "split window right")
     )
 
@@ -602,6 +653,10 @@ in
     (envrc-global-mode)
   '';
   };
+
+  # nerd-icons draws with this font in graphical frames; terminal frames use
+  # the terminal's own.
+  home.packages = lib.optionals gui [ pkgs.nerd-fonts.symbols-only ];
 
   # The daemon runs as a systemd user service on Linux (started through a login
   # shell, so it sees the Nix profile's PATH) and as a launchd agent on macOS.
