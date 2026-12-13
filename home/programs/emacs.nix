@@ -222,9 +222,12 @@ in
      '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
 
     (evil-mode 1)
-    ;; buff-menu and info replace evil's own bindings for those modes, which
-    ;; evil-want-keybinding turned off.
-    (evil-collection-init '(bookmark buff-menu info nov pdf))
+    ;; buff-menu, dired, ibuffer and info replace evil's own bindings for
+    ;; those modes, which evil-want-keybinding turned off. Without them, Dired
+    ;; keys such as d and i run evil's editing commands on the read-only
+    ;; listing. In Dired, i (or C-x C-q) switches to wdired for renaming.
+    (evil-collection-init
+     '(bookmark buff-menu dired ibuffer info nov pdf wdired))
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
