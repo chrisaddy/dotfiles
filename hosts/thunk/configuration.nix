@@ -24,6 +24,13 @@ in
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
 
+  # Caps Lock is a second Escape on the ttys and in tuigreet. No X server:
+  # services.xserver.xkb is only where NixOS keeps the layout that
+  # console.useXkbConfig compiles into the console keymap. EWM takes its
+  # keymap from ewm-input-config in home/programs/emacs.nix instead.
+  services.xserver.xkb.options = "caps:escape";
+  console.useXkbConfig = true;
+
   nix = {
     settings = {
       experimental-features = [
