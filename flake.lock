@@ -44,6 +44,26 @@
         "type": "github"
       }
     },
+    "ewm": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797005874,
+        "narHash": "sha256-gRNswbCJH2Wj68uCnUBt7eh8FDtDpzVhhbraLVsZDPI=",
+        "ref": "refs/heads/master",
+        "rev": "6843b67c8fa6f7f92e5c9b4fd69f3c09fd61a698",
+        "revCount": 1283,
+        "type": "git",
+        "url": "https://codeberg.org/ezemtsov/ewm"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://codeberg.org/ezemtsov/ewm"
+      }
+    },
     "ez": {
       "inputs": {
         "bend": [
@@ -171,6 +191,7 @@
     "root": {
       "inputs": {
         "bolt": "bolt",
+        "ewm": "ewm",
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
