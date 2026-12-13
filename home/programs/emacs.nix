@@ -293,7 +293,15 @@ in
       "dq"  '(dape-quit :which-key "quit")
       "dr"  '(dape-restart :which-key "restart")
       "dw"  '(dape-watch-dwim :which-key "watch")
-      "SPC" '(execute-extended-command :which-key "M-x"))
+      "SPC" '(execute-extended-command :which-key "M-x")
+      "w"   '(ignore t :which-key "windows")
+      "wh"  '(windmove-left :which-key "focus window left")
+      "wj"  '(windmove-down :which-key "focus window down")
+      "wk"  '(windmove-up :which-key "focus window up")
+      "wl"  '(windmove-right :which-key "focus window right")
+      "wn"  '(split-window-down :which-key "split window down")
+      "w/"  '(split-window-right :which-key "split window right")
+    )
 
     (define-key minibuffer-local-map (kbd "<escape>") #'abort-recursive-edit)
 
