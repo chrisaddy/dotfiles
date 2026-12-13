@@ -20,6 +20,11 @@
       url = "github:Emerging-Patterns/bolt";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Emacs Wayland Manager: the compositor on thunk.
+    ewm = {
+      url = "git+https://codeberg.org/ezemtsov/ewm";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -29,6 +34,7 @@
       nix-darwin,
       nixvim,
       bolt,
+      ewm,
       ...
     }:
     let
@@ -94,9 +100,11 @@
         ];
       };
 
-      # Home server. Full dev toolchain and nushell via Home Manager, no
-      # desktop; the login shell stays zsh (see hosts/thunk/configuration.nix).
+      # Intel UHD 620 box running EWM (Emacs as the Wayland compositor). Full dev
+      # toolchain and nushell via Home Manager; the login shell stays zsh (see
+      # hosts/thunk/configuration.nix).
       nixosConfigurations.thunk = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit ewm; };
         modules = [
           ./hosts/thunk/configuration.nix
           home-manager.nixosModules.home-manager
@@ -107,7 +115,7 @@
             home-manager.extraSpecialArgs = {
               username = "hyperprior";
               headless = false;
-              gui = false;
+              gui = true;
               windowsProfile = null;
               inherit nixvim bolt;
             };

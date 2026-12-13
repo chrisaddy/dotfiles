@@ -1,7 +1,19 @@
-{ pkgs, ... }:
-
 {
-  imports = [ ./hardware-configuration.nix ];
+  config,
+  lib,
+  pkgs,
+  ewm,
+  ...
+}:
+
+let
+  hmEmacs = config.home-manager.users.hyperprior.programs.emacs;
+in
+{
+  imports = [
+    ./hardware-configuration.nix
+    ewm.nixosModules.default
+  ];
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -77,7 +89,58 @@
     git
     vim
     curl
+    # EWM's clipboard bridge between Emacs and Wayland surfaces.
+    wl-clipboard
+    # EWM's brightness keys run it; volume keys use wpctl from PipeWire.
+    brightnessctl
+    # EWM spawns it when the first X11 client connects.
+    xwayland-satellite
+    ghostty
   ];
+
+  programs.firefox.enable = true;
+
+  # ── Desktop: EWM ──────────────────────────────────────────────────────────
+  # The module also turns on services.graphical-desktop (Mesa, fonts,
+  # PipeWire), polkit, xdg portals and gnome-keyring.
+  nixpkgs.overlays = [ ewm.overlays.default ];
+  programs.ewm = {
+    enable = true;
+    # Your Home Manager Emacs, whose default.el holds the whole config, rather
+    # than the module's bare pgtk Emacs. It carries EWM (extraPackages below).
+    emacsPackage = hmEmacs.finalPackage;
+  };
+
+  # greetd asks for the password on tty1 and starts the EWM session.
+  services.greetd = {
+    enable = true;
+    settings.default_session.command = lib.concatStringsSep " " [
+      "${pkgs.tuigreet}/bin/tuigreet"
+      "--time"
+      "--remember"
+      "--asterisks"
+      "--cmd /run/current-system/sw/bin/ewm-session"
+    ];
+  };
+
+  home-manager.users.hyperprior = {
+    programs.emacs = {
+      # EWM needs a Wayland-native Emacs; home/programs/emacs.nix picks the
+      # plain build everywhere else.
+      package = lib.mkForce pkgs.emacs-pgtk;
+      # Built against emacs-pgtk, like the package above.
+      extraPackages = _: [ pkgs.ewm ];
+    };
+    # EWM's Emacs is the daemon of the graphical session, on the default server
+    # socket; Home Manager's emacs.service would fight it for that socket.
+    services.emacs.enable = lib.mkForce false;
+    # Keeps the default-directory of a terminal surface's buffer on the shell's
+    # cwd. A no-op outside EWM (no WAYLAND_DISPLAY).
+    programs.zsh.initContent = ''
+      autoload -Uz add-zsh-hook
+      source ${pkgs.ewm}/etc/emacs-ewm.zsh
+    '';
+  };
 
   # The NixOS release the machine was installed with; must match the
   # `system.stateVersion` in the installer's /etc/nixos/configuration.nix.
