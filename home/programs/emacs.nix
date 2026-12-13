@@ -666,7 +666,11 @@ in
   # *server's* environment, not the client's, so without this every
   # `emacsclient -nw` frame gets 256 colors and themes come out quantized.
   # Every terminal in use here (WezTerm, Ghostty, tmux with Tc) does 24-bit.
-  systemd.user.services.emacs.Service.Environment = [ "COLORTERM=truecolor" ];
+  # Guarded: on its own it would generate a unit with no ExecStart when a host
+  # turns the daemon off (thunk, where EWM's Emacs is the daemon).
+  systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
+    Service.Environment = [ "COLORTERM=truecolor" ];
+  };
   launchd.agents.emacs.config.EnvironmentVariables.COLORTERM = "truecolor";
 
   # A terminal frame is set up by the *server's* ncurses, so the terminal
