@@ -8,6 +8,40 @@ let
   # interpreter (dape's `:python`), which therefore needs no debugpy of its
   # own; this interpreter is not put on PATH.
   debugpyPython = pkgs.python3.withPackages (ps: [ ps.debugpy ]);
+
+  # org-fc is on neither ELPA nor MELPA. Its indexer runs shell pipelines
+  # through GNU find, grep, xargs, gawk and sha1sum. Store paths replace the
+  # bare names, so the BSD tools on macOS and the launchd daemon's sparse
+  # PATH play no part.
+  orgFc =
+    epkgs:
+    epkgs.trivialBuild rec {
+      pname = "org-fc";
+      version = "0.10.0";
+      src = pkgs.fetchFromGitHub {
+        owner = "l3kn";
+        repo = "org-fc";
+        rev = "v${version}";
+        hash = "sha256-YhxNG+IgFYA79h86JnDdjYPHu15yGfAZMLeNnx3Y2WE=";
+      };
+      postPatch = ''
+        # Requires hydra, which is not installed; org-fc-transient is the
+        # menu alternative.
+        rm org-fc-hydra.el
+        substituteInPlace org-fc-awk.el \
+          --replace-fail '"find -L' '"${pkgs.findutils}/bin/find -L' \
+          --replace-fail '-exec grep' '-exec ${pkgs.gnugrep}/bin/grep' \
+          --replace-fail '"gawk "' '"${pkgs.gawk}/bin/gawk "' \
+          --replace-fail '"xargs -0 "' '"${pkgs.findutils}/bin/xargs -0 "'
+        substituteInPlace org-fc-cache.el \
+          --replace-fail '"sha1sum"' '"${pkgs.coreutils}/bin/sha1sum"'
+      '';
+      # The awk scripts, demo deck and manual are found relative to the
+      # loaded Lisp (`org-fc-source-path').
+      postInstall = ''
+        cp -r awk demo.org docs $out/share/emacs/site-lisp/
+      '';
+    };
 in
 {
   programs.emacs = {
@@ -28,6 +62,13 @@ in
       # ELPA's Org release; newer than the copy bundled with Emacs.
       epkgs.org
       epkgs.evil
+      epkgs.evil-collection
+      epkgs.nov
+      (orgFc epkgs)
+      epkgs.org-remark
+      epkgs.pdf-tools
+      epkgs.projectile
+      epkgs.saveplace-pdf-view
       epkgs.evil-org
       epkgs.tokyo-night
       epkgs.undo-tree
@@ -57,6 +98,10 @@ in
     ;; default, so Org's TAB folding would never be reached. Must be set
     ;; before evil loads.
     (setq evil-want-C-i-jump nil)
+    ;; evil-collection supplies evil bindings for other modes (see
+    ;; evil-collection-init below). evil's own smaller set for those modes must
+    ;; be off before evil loads, or the two collide.
+    (setq evil-want-keybinding nil)
     ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
     ;; the agenda only top-level ones, so the Markdown notes are untouched.
     (setq org-directory "~/notes"
@@ -70,6 +115,59 @@ in
     (with-eval-after-load 'org-agenda
       (require 'evil-org-agenda)
       (evil-org-agenda-set-keys))
+
+    ;; Flashcards: any Org heading under ~/notes tagged :fc:. Each card keeps
+    ;; its review data in a drawer; the review log sits beside the cards.
+    (setq org-fc-directories (list org-directory)
+          org-fc-review-history-file
+          (expand-file-name "org-fc-reviews.tsv" org-directory))
+    ;; trivialBuild generates no autoloads; these are the leader-key entries.
+    (dolist (cmd '(org-fc-dashboard org-fc-review org-fc-type-cloze-init
+                   org-fc-type-double-init org-fc-type-normal-init
+                   org-fc-update))
+      (autoload cmd "org-fc" nil t))
+    (with-eval-after-load 'org-fc
+      ;; While a card is up, its keys (RET flip; a/h/g/e rate; s suspend;
+      ;; p edit; q quit) take precedence over evil's normal state.
+      (evil-make-overriding-map org-fc-review-flip-mode-map 'normal)
+      (evil-make-overriding-map org-fc-review-rate-mode-map 'normal)
+      (add-hook 'org-fc-review-flip-mode-hook #'evil-normalize-keymaps)
+      (add-hook 'org-fc-review-rate-mode-hook #'evil-normalize-keymaps)
+      (evil-set-initial-state 'org-fc-dashboard-mode 'emacs))
+
+    ;;; Reading: PDFs (pdf-tools) and EPUBs (nov).
+    ;; A PDF page is drawn as an image, so it needs a graphical frame
+    ;; (`emacsclient -c`); terminal frames cannot show it. EPUBs are text
+    ;; and work in either.
+    (pdf-loader-install)
+    (add-to-list 'auto-mode-alist '("\\.epub\\'" . nov-mode))
+    (setq-default pdf-view-display-size 'fit-page)
+    (setq nov-text-width 80)
+    ;; Line numbers mean nothing on a page image or on reflowed book text.
+    (dolist (hook '(pdf-view-mode-hook nov-mode-hook))
+      (add-hook hook (lambda () (display-line-numbers-mode -1))))
+    ;; A reopened book returns to the last position. save-place handles
+    ;; PDFs through saveplace-pdf-view; nov keeps its own record.
+    (save-place-mode 1)
+    (with-eval-after-load 'pdf-view (require 'saveplace-pdf-view))
+    ;; Bookmarks record the exact page or position in either reader. They are
+    ;; written on every change, because the daemon seldom exits cleanly.
+    (setq bookmark-save-flag 1)
+    ;; PDF highlights are annotations stored in the PDF itself, kept when
+    ;; the buffer is saved. EPUB highlights and their notes go through
+    ;; org-remark into ~/notes/marginalia.org and are redrawn when the book
+    ;; is reopened.
+    (setq org-remark-notes-file-name
+          (expand-file-name "marginalia.org" org-directory))
+    (org-remark-global-tracking-mode 1)
+    (with-eval-after-load 'nov (org-remark-nov-mode 1))
+    (defun my/highlight ()
+      "Highlight the selection: a PDF annotation, else an org-remark mark."
+      (interactive)
+      (call-interactively
+       (if (derived-mode-p 'pdf-view-mode)
+           #'pdf-annot-add-highlight-markup-annotation
+         #'org-remark-mark)))
     (load-theme 'tokyo-night t)
     ;; On terminal frames, let the terminal's own background show through
     ;; instead of the theme's. "unspecified-bg" is Emacs' name for the
@@ -95,9 +193,16 @@ in
      '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
 
     (evil-mode 1)
+    ;; buff-menu and info replace evil's own bindings for those modes, which
+    ;; evil-want-keybinding turned off.
+    (evil-collection-init '(bookmark buff-menu info nov pdf))
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
+    ;; A project is its VCS root. projectile-mode also registers every repo
+    ;; directly under ~/projects as a known project when it starts.
+    (setq projectile-project-search-path '(("~/projects/" . 1)))
+    (projectile-mode 1)
     ;(setq which-key-idle-delay 0.1)
     (general-evil-setup)
     (general-create-definer my/leader-keys
@@ -111,9 +216,24 @@ in
       "bk"  '(kill-buffer :which-key "kill buffer")
       "f"   '(:ignore t :which-key "files")
       "ff"  '(find-file :which-key "find file")
+      "p"   '(:keymap projectile-command-map :package projectile :which-key "projects")
       "o"   '(:ignore t :which-key "org")
       "oa"  '(org-agenda :which-key "org agenda")
       "oc"  '(org-capture :which-key "org capture")
+      "of"  '(:ignore t :which-key "flashcards")
+      "ofb" '(org-fc-type-double-init :which-key "new two-way card")
+      "ofc" '(org-fc-type-cloze-init :which-key "new cloze card")
+      "ofd" '(org-fc-dashboard :which-key "dashboard")
+      "ofn" '(org-fc-type-normal-init :which-key "new card")
+      "ofr" '(org-fc-review :which-key "review")
+      "ofu" '(org-fc-update :which-key "update card")
+      "r"   '(:ignore t :which-key "reading")
+      "ra"  '(pdf-annot-list-annotations :which-key "PDF annotations")
+      "rb"  '(bookmark-set :which-key "bookmark here")
+      "rB"  '(list-bookmarks :which-key "list bookmarks")
+      "rh"  '(my/highlight :which-key "highlight")
+      "rj"  '(bookmark-jump :which-key "jump to bookmark")
+      "rn"  '(org-remark-open :which-key "highlight notes")
       "c"   '(:ignore t :which-key "code")
       "ca"  '(lsp-execute-code-action :which-key "code action")
       "cc"  '(project-compile :which-key "compile project")

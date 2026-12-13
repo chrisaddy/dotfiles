@@ -147,6 +147,19 @@ defined inline because no package provides one.
   PATH. The program runs under the project's interpreter (`.venv`, `venv`,
   then `python3`), which does not need debugpy installed.
 
+### Emacs reading and flashcards
+
+- PDFs open in pdf-tools and need a graphical frame (`emacsclient -c`),
+  because the `emacs` alias opens terminal frames and those cannot draw page
+  images. EPUBs open in nov and work in terminal frames too.
+- PDF highlights are annotations stored inside the PDF and are kept when you
+  save the buffer. EPUB highlights go through org-remark into
+  `~/notes/marginalia.org`.
+- org-fc is on neither ELPA nor MELPA, so `emacs.nix` builds it from a pinned
+  GitHub tag. Its indexer's `find`/`grep`/`xargs`/`gawk`/`sha1sum` calls are
+  rewritten to Nix store paths, so neither macOS's BSD tools nor the launchd
+  daemon's PATH matter. Cards are `:fc:` headings anywhere under `~/notes`.
+
 ### Environment
 - Editor: nvim (neovim)
 - Shell: nushell (login shell) with starship prompt; zsh still installed
