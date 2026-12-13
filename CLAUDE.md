@@ -17,6 +17,19 @@ sudo darwin-rebuild switch --flake ~/dotfiles#olympus-3
 sudo nh darwin switch ~/dotfiles
 ```
 
+### NixOS (`thunk`, home server)
+```bash
+# On thunk, from a clone of this repo
+sudo nixos-rebuild switch --flake ~/dotfiles#thunk
+```
+
+`hosts/thunk/hardware-configuration.nix` is generated on the machine
+(`nixos-generate-config --show-hardware-config`) and must be committed; flakes
+ignore untracked files. Home Manager runs as a NixOS module with
+`headless = false`, `gui = false`, for user `hyperprior`. The login shell stays
+zsh so `ssh host "a && b"` works; SSH is key-only and wheel has passwordless
+sudo.
+
 ### Home Manager
 ```bash
 # Build and activate (macOS Apple Silicon)
@@ -37,6 +50,8 @@ flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim, 
 bootstrap.sh           # Zero-to-configured setup script
 darwin/
   default.nix          # nix-darwin system config (system packages, platform)
+hosts/
+  thunk/               # NixOS home server (configuration + hardware-configuration)
 home/
   default.nix          # Main home config (packages, imports, flag wiring)
   programs/

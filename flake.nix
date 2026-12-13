@@ -94,6 +94,27 @@
         ];
       };
 
+      # Home server. Full dev toolchain and nushell via Home Manager, no
+      # desktop; the login shell stays zsh (see hosts/thunk/configuration.nix).
+      nixosConfigurations.thunk = nixpkgs.lib.nixosSystem {
+        modules = [
+          ./hosts/thunk/configuration.nix
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.users.hyperprior = import ./home;
+            home-manager.extraSpecialArgs = {
+              username = "hyperprior";
+              headless = false;
+              gui = false;
+              windowsProfile = null;
+              inherit nixvim bolt;
+            };
+          }
+        ];
+      };
+
       homeConfigurations =
         let
           darwinHome = mkHome "aarch64-darwin" "chrisaddy" { };
