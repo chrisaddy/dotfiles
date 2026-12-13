@@ -88,6 +88,12 @@ in
       ]))
     ];
   extraConfig = ''
+    ;; shell-file-name defaults to the login shell, which is nu. Lisp runs
+    ;; POSIX command lines through it (org-fc's find | xargs | gawk indexer,
+    ;; projectile, compile), and nu rejects them. Interactive shells (M-x
+    ;; shell, term) keep nu through explicit-shell-file-name.
+    (setq explicit-shell-file-name shell-file-name
+          shell-file-name "/bin/sh")
     (menu-bar-mode -1)
     (toggle-scroll-bar -1)
     (tool-bar-mode -1)
@@ -143,6 +149,29 @@ in
     (add-to-list 'auto-mode-alist '("\\.epub\\'" . nov-mode))
     (setq-default pdf-view-display-size 'fit-page)
     (setq nov-text-width 80)
+    ;; A terminal frame cannot draw page images, so it shows a PDF's raw
+    ;; bytes. A PDF opened in one moves to a new graphical frame (on macOS,
+    ;; or on Linux when the daemon has a DISPLAY), and the terminal window
+    ;; goes back to the buffer it showed before.
+    (defun my/graphical-display ()
+      "Display for a new graphical frame, or nil when there is none."
+      (if (featurep 'ns-win) "ns" (getenv "DISPLAY")))
+    (defun my/pdf-show-in-graphical-frame (buffer display)
+      "Show BUFFER in a new frame on DISPLAY, off any terminal windows."
+      (when (buffer-live-p buffer)
+        (dolist (window (get-buffer-window-list buffer nil t))
+          (unless (display-graphic-p (window-frame window))
+            (with-selected-window window (switch-to-prev-buffer))))
+        (select-frame-set-input-focus (make-frame-on-display display))
+        (switch-to-buffer buffer)))
+    (defun my/pdf-leave-terminal-frame ()
+      (unless (display-graphic-p)
+        (if-let* ((display (my/graphical-display)))
+            ;; The hook runs inside find-file, before the buffer is shown.
+            (run-at-time 0 nil #'my/pdf-show-in-graphical-frame
+                         (current-buffer) display)
+          (message "PDF pages need a graphical frame (emacsclient -c)"))))
+    (add-hook 'pdf-view-mode-hook #'my/pdf-leave-terminal-frame)
     ;; Line numbers mean nothing on a page image or on reflowed book text.
     (dolist (hook '(pdf-view-mode-hook nov-mode-hook))
       (add-hook hook (lambda () (display-line-numbers-mode -1))))

@@ -149,9 +149,11 @@ defined inline because no package provides one.
 
 ### Emacs reading and flashcards
 
-- PDFs open in pdf-tools and need a graphical frame (`emacsclient -c`),
-  because the `emacs` alias opens terminal frames and those cannot draw page
-  images. EPUBs open in nov and work in terminal frames too.
+- PDFs open in pdf-tools, which needs a graphical frame to draw pages. A
+  terminal frame (the `emacs` alias) would show the raw PDF bytes, so a PDF
+  opened in one moves to a new graphical frame: always on macOS, and on Linux
+  when the daemon has a `DISPLAY`. EPUBs open in nov and work in terminal
+  frames too.
 - PDF highlights are annotations stored inside the PDF and are kept when you
   save the buffer. EPUB highlights go through org-remark into
   `~/notes/marginalia.org`.
