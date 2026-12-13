@@ -170,6 +170,15 @@ in
       ];
   };
 
+  # Spotlight and Launchpad skip symlinks, so linkApps (the default before
+  # stateVersion 25.11) left Nix apps unlaunchable from them. A stray app with
+  # the same name, such as a downloaded Emacs.app, opened instead. copyApps
+  # puts real bundles in ~/Applications/Home Manager Apps.
+  targets.darwin = lib.mkIf isDarwin {
+    copyApps.enable = true;
+    linkApps.enable = false;
+  };
+
   # Lets fontconfig on Linux find fonts in the Home Manager profile.
   fonts.fontconfig.enable = gui;
 
