@@ -83,5 +83,5 @@
   # `system.stateVersion` in the installer's /etc/nixos/configuration.nix.
   # Never bump it on upgrade: it pins the on-disk format of stateful services,
   # not the package versions.
-  system.stateVersion = "26.11";
+  system.stateVersion = "26.05";
 }
