@@ -25,6 +25,11 @@
       url = "git+https://codeberg.org/ezemtsov/ewm";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Deploys the io hosts (`colmena apply`); see hosts/io/common.nix.
+    colmena = {
+      url = "github:zhaofengli/colmena";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -35,6 +40,7 @@
       nixvim,
       bolt,
       ewm,
+      colmena,
       ...
     }:
     let
@@ -79,8 +85,56 @@
               ;
           };
         };
+      # CPU-only model servers, deployed with colmena over Tailscale. io1 is
+      # the head (nginx). Add a name here and a hosts/<name>/ directory to grow
+      # the cluster; see hosts/io/common.nix.
+      ioHosts = [
+        "io1"
+        "io2"
+        "io3"
+      ];
     in
     {
+      # `nix run .#colmena -- apply` deploys all io hosts; `--on io2` picks one.
+      packages = forAllSystems (system: {
+        colmena = colmena.packages.${system}.colmena;
+      });
+
+      colmenaHive = colmena.lib.makeHive (
+        {
+          meta = {
+            nixpkgs = import nixpkgs { system = "x86_64-linux"; };
+          };
+          defaults =
+            { name, ... }:
+            {
+              imports = [
+                ./hosts/io/common.nix
+                (./hosts + "/${name}")
+                home-manager.nixosModules.home-manager
+              ];
+              networking.hostName = name;
+              io.peers = ioHosts;
+              deployment = {
+                targetHost = "${name}.tail27c5.ts.net";
+                targetUser = "hyperprior";
+                # The Mac cannot build x86_64-linux, so each host builds its
+                # own system from the flake.
+                buildOnTarget = true;
+              };
+              home-manager.users.hyperprior = import ./home;
+              home-manager.extraSpecialArgs = {
+                username = "hyperprior";
+                headless = true;
+                gui = false;
+                windowsProfile = null;
+                inherit nixvim bolt;
+              };
+            };
+        }
+        // nixpkgs.lib.genAttrs ioHosts (_: { })
+      );
+
       darwinConfigurations."olympus-3" = nix-darwin.lib.darwinSystem {
         modules = [
           ./darwin

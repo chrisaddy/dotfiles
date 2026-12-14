@@ -1,0 +1,307 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Personal dotfiles repository for Arch Linux and macOS, managed with Nix Home Manager and nix-darwin via flakes.
+
+## Commands
+
+### nix-darwin (macOS system config)
+```bash
+# Build and activate (requires sudo)
+sudo darwin-rebuild switch --flake ~/dotfiles#olympus-3
+
+# Or via nh
+sudo nh darwin switch ~/dotfiles
+```
+
+### NixOS (`thunk`, EWM desktop)
+```bash
+# On thunk, from a clone of this repo
+sudo nixos-rebuild switch --flake ~/dotfiles#thunk
+```
+
+`hosts/thunk/hardware-configuration.nix` is generated on the machine
+(`nixos-generate-config --show-hardware-config`) and must be committed; flakes
+ignore untracked files. Home Manager runs as a NixOS module with
+`headless = false`, `gui = true`, for user `hyperprior`. The login shell stays
+zsh so `ssh host "a && b"` works; SSH is key-only and wheel has passwordless
+sudo.
+
+The desktop is [EWM](https://codeberg.org/ezemtsov/ewm) (flake input `ewm`):
+greetd/tuigreet on tty1 starts `ewm-session`, which runs the Home Manager
+Emacs (switched to `emacs-pgtk` plus the `ewm` package on this host) as
+`emacs --fg-daemon`. That Emacs is the session's server, so Home Manager's
+`emacs.service` is off on thunk and `emacsclient` only connects while the
+graphical session is up. `nixos-rebuild switch` neither starts greetd nor
+restarts a running session: reboot, or log out of EWM, to pick up changes to
+it.
+
+### io hosts (`io1`, `io2`, `io3`, colmena)
+```bash
+# From the Mac: deploy all io hosts, or only some of them
+nix run .#colmena -- apply
+nix run .#colmena -- apply --on io2
+nix run .#colmena -- apply --on @head
+```
+
+CPU-only NixOS servers with 16 GB of RAM each, for local models. The
+`colmenaHive` output in `flake.nix` defines them from the `ioHosts` list;
+all share `hosts/io/common.nix`, and `hosts/<name>/default.nix` holds the
+host's `stateVersion` (and `io.head = true` on io1). colmena connects as
+`hyperprior` to `<name>.tail27c5.ts.net` and builds on the target
+(`buildOnTarget`), because the Mac cannot build x86_64-linux.
+
+- Each host's `hardware-configuration.nix` is generated on the host and must
+  be committed, as for thunk. Without it, evaluation stops with an assertion
+  that names the file.
+- Ollama (CPU) runs on every host. nginx on io1 (`http://io1/`) sends each
+  request to the least busy host, so every host must pull the same models
+  (`services.ollama.loadModels`).
+- `ggml-rpc-server` (llama.cpp built with `rpcSupport`) runs on every host.
+  Setting `io.sharedModel` on io1 to a GGUF path starts `llama-server`, which
+  splits that model over all 3 hosts; nginx serves it at `http://io1/shared/`.
+  This is the only way to run a model bigger than one host's RAM.
+- Ports 11434, 50052 and 80 are open on `tailscale0` only. The RPC server has
+  no authentication.
+
+### Home Manager
+```bash
+# Build and activate (macOS Apple Silicon)
+nix run home-manager -- switch --flake '.#chrisaddy@darwin'
+
+# Build and activate (Linux x86_64)
+nix run home-manager -- switch --flake '.#chrisaddy@linux'
+
+# Dry-run build (no activation)
+nix build '.#homeConfigurations.chrisaddy@darwin.activationPackage' --dry-run
+```
+
+## Architecture
+
+### Flake Structure
+```
+flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim, bolt)
+bootstrap.sh           # Zero-to-configured setup script
+darwin/
+  default.nix          # nix-darwin system config (system packages, platform)
+hosts/
+  thunk/               # NixOS home server (configuration + hardware-configuration)
+  io/common.nix        # Shared config of the io model servers (colmena)
+  io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration
+home/
+  default.nix          # Main home config (packages, imports, flag wiring)
+  programs/
+    aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
+    bat.nix            # bat config
+    common-lisp.nix    # SBCL + Quicklisp (non-headless only)
+    ghostty.nix        # Ghostty terminal (gui only)
+    helix.nix          # Helix editor
+    lazygit.nix        # Lazygit TUI
+    neovim.nix         # Neovim via nixvim
+    niri.nix           # Niri compositor (Linux, gui only)
+    nushell.nix        # Nushell (login shell; non-headless only)
+    scripts.nix        # `upd`, `exevm`, `swagger` binaries
+    starship.nix       # Starship prompt
+    tmux.nix           # Tmux (prefix C-a; fzf sessions on prefix+Space, tmux-fzf menu on prefix+F)
+    waybar.nix         # Waybar (Linux, gui only)
+    yazi.nix           # Yazi file manager
+    zellij.nix         # Zellij multiplexer
+    zoxide.nix         # Zoxide
+    zsh.nix            # Zsh shell
+```
+)
+### `headless` and `gui`
+
+`mkHome` in `flake.nix` takes two independent booleans, both threaded into
+`home/default.nix` via `extraSpecialArgs`:
+
+- `headless` — this is a lightweight VM. It drops nushell (so the machine keeps
+  zsh, because `bootstrap.sh` and `exevm` drive VMs with `ssh host "a && b"`,
+  which nu cannot parse) and the heavy dev toolchain (fzf, opam, rust-analyzer,
+  the language servers, awscli2, google-cloud-sdk, duckdb, ffmpeg, …).
+- `gui` — a desktop belongs here. Gates Ghostty, Niri, Waybar, and Nyxt. It
+  defaults to `!headless`, so the workstations and VMs behave as before, but it
+  is set independently for WSL.
+
+Keep them separate. `chris@linux` (WSL2) is exactly the case that needs
+`headless = false` with `gui = false`: the full toolchain and no compositor.
+
+All program configurations are fully inlined in their .nix files using `xdg.configFile.*.text`.
+
+### Common Lisp / Quicklisp
+
+`home/programs/common-lisp.nix` installs SBCL, which is what Sly (Doom's
+`:lang common-lisp`) starts. Quicklisp is a mutable tree in `~/quicklisp`,
+outside the Nix store. Activation installs it once, from an installer pinned by
+hash, when `~/quicklisp/setup.lisp` is missing; offline, that only warns and
+the next switch retries. `~/.sbclrc` is Home Manager's file and loads Quicklisp
+into every SBCL, so `(ql:add-to-init-file)` is neither needed nor able to work.
+
+Nothing updates Quicklisp automatically, `upd` included. From a REPL:
+
+```lisp
+(ql:update-client)
+(ql:update-dist "quicklisp")
+```
+
+Quicklisp fetches libraries over plain HTTP without verifying them.
+
+### OCaml / opam
+
+Nix installs only `opam` and its build prerequisites (`gmp`, `m4`, `pkg-config`,
+`unzip`, plus `bubblewrap` on Linux for opam's sandbox). The compiler and all
+libraries live in a mutable `~/.opam` outside the Nix store, so first-run setup
+is manual:
+
+```bash
+# Only on a machine with no ~/.opam yet:
+opam init --bare -n
+opam switch create default ocaml-base-compiler
+
+# Always — the editor tooling (LSP + formatter):
+opam install -y dune ocaml-lsp-server ocamlformat utop
+exec zsh   # pick up the opam env
+```
+
+`opam switch list` shows whether a switch already exists; `opam switch create`
+errors out if the name is taken.
+
+`home/programs/zsh.nix` runs `eval "$(opam env --safe)"` at shell init, guarded on
+`~/.opam` existing, so shells work before that bootstrap. The direnv hook runs at
+precmd and therefore still overrides this for per-project switches.
+
+`ocaml-lsp-server` and `ocamlformat` must live in the default switch for the
+editors to pick them up. Because the toolchain comes from the shell env, start
+the editor from a shell; launched from a GUI launcher it will not see the opam
+binaries.
+
+OCaml is excluded from headless mode (`exedev@linux`).
+
+### Emacs IDE support
+
+`home/programs/emacs.nix` sets up lsp-mode, Corfu, Flymake and dape for Rust,
+Python, C, Haskell and Bend 2. Language servers come from PATH, not store paths,
+so a project's `.envrc` (applied per buffer by `envrc`) can swap in its own
+toolchain. Python uses basedpyright and ruff; C uses clangd; Haskell uses
+`haskell-language-server-wrapper`, built for the profile's `ghc`. Bend uses
+`bolt lsp`, from the `bolt` flake input. The `bend-mode` major mode is
+defined inline because no package provides one.
+
+- Emacs 31 skips Flymake backends outside `trusted-content` unless a backend
+  is marked `flymake-always-safe`. The config marks lsp-mode's backend safe and
+  makes it the only backend in LSP buffers. Without that, LSP buffers show
+  no diagnostics.
+- The `bolt` wrapper puts its own Bend (2.0.38 or later) first on its PATH.
+  Its checker can therefore be newer than the `bend2` that nixpkgs puts in
+  the profile.
+- Python debugging runs debugpy's adapter from a Nix Python that is not on
+  PATH. The program runs under the project's interpreter (`.venv`, `venv`,
+  then `python3`), which does not need debugpy installed.
+
+### Emacs file manager
+
+Dirvish replaces Dired everywhere. Its buffers are still `dired-mode`, so
+evil-collection's Dired keys apply, with Dirvish's own keys layered on top in
+`dirvish-mode-map`. Listings use GNU `ls` from coreutils, because macOS's
+BSD `ls` lacks the long options. The preview tools (vips, poppler,
+ffmpegthumbnailer, mediainfo, ImageMagick, 7-Zip) and the Nerd Font symbols
+are referenced only when `gui` is true, since their output is images.
+
+### Emacs reading and flashcards
+
+- PDFs open in pdf-tools, which needs a graphical frame to draw pages. A
+  terminal frame (the `emacs` alias) would show the raw PDF bytes, so a PDF
+  opened in one moves to a new graphical frame: always on macOS, and on Linux
+  when the daemon has a `DISPLAY`. EPUBs open in nov and work in terminal
+  frames too.
+- PDF highlights are annotations stored inside the PDF and are kept when you
+  save the buffer. EPUB highlights go through org-remark into
+  `~/notes/marginalia.org`.
+- org-fc is on neither ELPA nor MELPA, so `emacs.nix` builds it from a pinned
+  GitHub tag. Its indexer's `find`/`grep`/`xargs`/`gawk`/`sha1sum` calls are
+  rewritten to Nix store paths, so neither macOS's BSD tools nor the launchd
+  daemon's PATH matter. Cards are `:fc:` headings anywhere under `~/notes`.
+
+### Environment
+- Editor: nvim (neovim)
+- Shell: nushell (login shell) with starship prompt; zsh still installed
+- Multiplexer: zellij
+
+### Nushell as login shell
+
+`home/programs/nushell.nix` configures nushell; it is imported whenever
+`headless` is false. `exedev@linux` (headless) stays on zsh, because both
+`bootstrap.sh` and `exevm` drive VMs with `ssh host "a && b"` and nushell has
+no `&&`.
+
+Two details that are easy to get wrong:
+
+- `configDir` is pinned to nu's own per-platform default (`Library/Application
+  Support/nushell` on darwin, `.config/nushell` on Linux) and is **home
+  relative**. It must not follow `xdg.enable`: nu only reads `~/.config/nushell`
+  when `XDG_CONFIG_HOME` is set, and that variable only reaches shells via the
+  POSIX `hm-session-vars.sh`, which nushell never sources — so a nu shell
+  started from Ghostty or Finder would find no config. An *absolute* path here
+  silently generates no config files at all.
+- Env vars are generated from `home.sessionVariables` / `home.sessionPath`, so
+  adding one there reaches nu too. Values containing POSIX expansion (`$VAR`,
+  `${VAR:+...}`) are skipped, since nu does not interpret them, and must be
+  written natively in `extraEnv` — `TERMINFO_DIRS` is the current example.
+
+Changing the login shell is manual and one-time (nix-darwin only writes
+`/etc/shells`). `chsh` records a literal path, so use the profile path, never a
+store path — a store path becomes a dead login shell after `nh clean all`:
+
+```bash
+# macOS, after `darwin-rebuild switch`
+chsh -s /etc/profiles/per-user/chrisaddy/bin/nu
+
+# Linux: bootstrap.sh does this (also appends to /etc/shells)
+chsh -s ~/.nix-profile/bin/nu
+```
+
+Verify with `dscl . -read /Users/chrisaddy UserShell` (macOS) or
+`getent passwd "$USER"` (Linux), then open a **new** terminal while keeping the
+current one alive. Rollback is `chsh -s /bin/zsh`.
+
+`upd` and `exevm` are real binaries from `home/programs/scripts.nix` rather
+than zsh aliases/functions, so both shells get them. A nu wrapper calling
+`zsh -lc upd` would not work: `-lc` is non-interactive, so `.zshrc` — where
+Home Manager puts aliases and functions — is never read.
+
+### The `upd` script
+
+`home/programs/scripts.nix` builds `upd` with `writeShellApplication`, which
+means shellcheck runs at build time — a shell mistake fails `nix build`, not the
+next run.
+
+It is named `upd` rather than `update` because nushell ships an `update`
+builtin (it edits table cells) and builtins shadow externals, so from the
+login shell a binary called `update` can never be invoked.
+
+On a pacman machine it also upgrades the system layer, which Nix does not own:
+
+```sh
+sudo pacman -Syu --needed <archSystemPackages>
+```
+
+Passing the package list to `-Syu` makes the upgrade and the ensure-installed
+one transaction. Detection is `command -v pacman`, which works because
+`writeShellApplication` appends `:$PATH` after the Nix runtime inputs, so
+`/usr/bin` is still on PATH.
+
+There is **no AUR helper** in the loop. Every entry in `archSystemPackages`
+must therefore resolve in the official repos — an AUR-only name makes
+`pacman -S` exit with "target not found", and `set -o errexit` takes the whole
+update down with it before any Nix work runs.
+
+`archSystemPackages` is the declarative list of things that genuinely cannot
+come from Nix: the Arch base (`base`, `base-devel`, `sudo`, `openssh`, `less`),
+`bubblewrap` because `glycin` links against it, and `vim`/`git` as the rescue
+floor — a broken Nix profile takes `nvim` and Nix's `git` with it, and repairing
+the flake needs an editor and a way to reach the repo. **An ordinary CLI tool
+does not belong there**; put it in `home/default.nix`. Nix wins on PATH, so a
+pacman copy of a tool Nix already provides is dead weight.
