@@ -34,6 +34,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
       nix-darwin,
@@ -86,8 +87,8 @@
           };
         };
       # CPU-only model servers, deployed with colmena over Tailscale. io1 is
-      # the head (nginx). Add a name here and a hosts/<name>/ directory to grow
-      # the cluster; see hosts/io/common.nix.
+      # the head (nginx). To grow the cluster, add a name here, a hosts/<name>/
+      # directory and a nixosConfigurations line below; see hosts/io/common.nix.
       ioHosts = [
         "io1"
         "io2"
@@ -176,6 +177,12 @@
           }
         ];
       };
+
+      # The io hosts as plain NixOS systems, for a local switch on the host:
+      # `sudo nixos-rebuild switch --flake ~/dotfiles#io1`.
+      nixosConfigurations.io1 = self.colmenaHive.nodes.io1;
+      nixosConfigurations.io2 = self.colmenaHive.nodes.io2;
+      nixosConfigurations.io3 = self.colmenaHive.nodes.io3;
 
       homeConfigurations =
         let

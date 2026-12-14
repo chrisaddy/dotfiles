@@ -73,6 +73,13 @@ in
       boot.loader.systemd-boot.enable = lib.mkDefault true;
       boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
 
+      # As installed. io1 is on WiFi through NetworkManager, which keeps the
+      # saved network in /etc/NetworkManager/system-connections. A deploy
+      # without it would take the host off the network.
+      networking.networkmanager.enable = true;
+      # As installed; the WiFi driver can depend on a recent kernel.
+      boot.kernelPackages = pkgs.linuxPackages_latest;
+
       time.timeZone = "America/New_York";
       i18n.defaultLocale = "en_US.UTF-8";
 
@@ -97,7 +104,10 @@ in
 
       users.users.hyperprior = {
         isNormalUser = true;
-        extraGroups = [ "wheel" ];
+        extraGroups = [
+          "wheel"
+          "networkmanager"
+        ];
         # zsh, not nushell: colmena runs commands as `ssh host "a && b"`.
         shell = pkgs.zsh;
         openssh.authorizedKeys.keys = [
