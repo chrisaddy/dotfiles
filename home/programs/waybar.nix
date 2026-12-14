@@ -67,26 +67,25 @@ in
         border: none;
       }
       window#waybar { background: transparent; color: #c0caf5; }
+      window#waybar label { text-shadow: 0 1px 3px #151521; }
       .modules-left { margin-left: 12px; }
       .modules-right { margin-right: 12px; }
       #custom-host, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
         margin: 7px 0 3px;
         padding: 0 12px;
-        background: #24283b;
-        border-radius: 16px;
+        background: transparent;
       }
-      #custom-host, #workspaces button.active { background: #bb9af7; color: #151521; }
       #workspaces { padding: 3px; }
       #workspaces button {
         min-width: 28px;
         padding: 0 4px;
         background: transparent;
         color: #a9b1d6;
-        border-radius: 13px;
         box-shadow: none;
-        text-shadow: none;
       }
-      #workspaces button:hover, #custom-host:hover { background: #7dcfff; color: #151521; }
+      #custom-host, #workspaces button.active { color: #bb9af7; }
+      #workspaces button.active { box-shadow: inset 0 -2px #bb9af7; }
+      #workspaces button:hover, #custom-host:hover { color: #7dcfff; }
       #clock { color: #c0caf5; padding: 0 18px; }
       #cpu { color: #ff9e64; }
       #memory { color: #bb9af7; }

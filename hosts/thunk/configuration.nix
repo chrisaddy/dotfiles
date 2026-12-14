@@ -182,6 +182,11 @@ in
               (funcall launch)))
           (advice-add 'ewm-launch-app :around #'my/ewm-launch-case-sensitive)
 
+          (defun my/ewm-launch-firefox ()
+            (interactive)
+            (ewm-launch-xdg-command "Firefox"))
+          (keymap-set ewm-mode-map "s-b" (ewm-key #'my/ewm-launch-firefox))
+
           (defun my/ewm-cross-workspace (frame direction)
             "Enter the facing edge of the adjacent workspace on FRAME's output."
             (let* ((strip (ewm--strip-frames (ewm--frame-output frame)))
