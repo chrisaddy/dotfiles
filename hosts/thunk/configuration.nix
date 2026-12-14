@@ -196,6 +196,10 @@ in
       # EWM ignores XKB options unless the layout is explicit.
       extraConfig = lib.mkAfter ''
         (with-eval-after-load 'ewm
+          ;; Fit the text as well as the frame's 12px bottom divider.
+          (setopt which-key-allow-imprecise-window-fit nil
+                  which-key-max-display-columns 5)
+
           ;; Let General resolve the leader even with a Wayland client focused.
           (keymap-set ewm-mode-map "M-SPC" (ewm-key :intercept :fullscreen))
 
@@ -208,6 +212,32 @@ in
             (interactive)
             (ewm-launch-xdg-command "Firefox"))
           (keymap-set ewm-mode-map "s-b" (ewm-key #'my/ewm-launch-firefox))
+
+          (defun my/ewm-split-vterm (side)
+            "Open a fresh terminal on SIDE in the invoking pane's directory."
+            ;; Shift alternates against this pane's parent split, not a global counter.
+            (interactive
+             (list (if (and (memq 'shift (event-modifiers last-command-event))
+                            (window-combined-p nil t))
+                       'below 'right)))
+            ;; Nu can change directory without updating vterm's default-directory.
+            (let* ((shell (and (derived-mode-p 'vterm-mode)
+                               (not (file-remote-p default-directory))
+                               (get-buffer-process (current-buffer))))
+                   (cwd (and shell (file-symlink-p (format "/proc/%d/cwd" (process-id shell)))))
+                   (default-directory (if cwd (file-name-as-directory cwd) default-directory)))
+              (select-window (split-window nil nil side))
+              (vterm (format "*vterm %s*" (abbreviate-file-name default-directory)))))
+          (keymap-set ewm-mode-map "s-<return>" (ewm-key #'my/ewm-split-vterm))
+          (keymap-set ewm-mode-map "S-s-<return>" (ewm-key #'my/ewm-split-vterm))
+
+          (defun my/ewm-close-pane ()
+            "Hide a terminal without killing its shell; otherwise close the workspace."
+            (interactive)
+            (cond ((not (derived-mode-p 'vterm-mode)) (ewm-frame-close))
+                  ((one-window-p t) (bury-buffer))
+                  (t (delete-window))))
+          (keymap-set ewm-mode-map "s-w" (ewm-key #'my/ewm-close-pane))
 
           (defun my/ewm-cross-workspace (frame direction)
             "Enter the facing edge of the adjacent workspace on FRAME's output."
