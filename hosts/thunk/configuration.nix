@@ -24,11 +24,9 @@ in
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Caps Lock is a second Escape on the ttys and in tuigreet. No X server:
-  # services.xserver.xkb is only where NixOS keeps the layout that
-  # console.useXkbConfig compiles into the console keymap. EWM takes its
-  # keymap from ewm-input-config in home/programs/emacs.nix instead.
-  services.xserver.xkb.options = "caps:escape";
+  # Swap Caps Lock and Escape on the ttys and in tuigreet. EWM uses the
+  # same XKB options below; no X server is needed.
+  services.xserver.xkb.options = "caps:swapescape";
   console.useXkbConfig = true;
 
   nix = {
@@ -137,6 +135,13 @@ in
       package = lib.mkForce pkgs.emacs-pgtk;
       # Built against emacs-pgtk, like the package above.
       extraPackages = _: [ pkgs.ewm ];
+      # EWM ignores XKB options unless the layout is explicit.
+      extraConfig = lib.mkAfter ''
+        (with-eval-after-load 'ewm
+          (setopt ewm-input-config
+                  '((keyboard :xkb-layouts "${config.services.xserver.xkb.layout}"
+                              :xkb-options "${config.services.xserver.xkb.options}"))))
+      '';
     };
     # EWM's Emacs is the daemon of the graphical session, on the default server
     # socket; Home Manager's emacs.service would fight it for that socket.

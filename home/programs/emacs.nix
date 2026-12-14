@@ -647,14 +647,6 @@ in
                      :showReturnValue t
                      :stopOnEntry nil)))
 
-    ;;; EWM, the Wayland compositor on thunk. Only thunk has the package, so
-    ;; elsewhere `ewm' never loads and this never runs. The compositor gives
-    ;; every app this one keymap. Caps Lock is a second Escape; the console
-    ;; gets the same through services.xserver.xkb in hosts/thunk.
-    (with-eval-after-load 'ewm
-      (setopt ewm-input-config
-              '((keyboard :xkb-options "caps:escape"))))
-
     ;; direnv per buffer, so servers, compilers and debuggers see a project's
     ;; .envrc (nix develop, devenv, venvs). Enabled last, as envrc asks, so
     ;; its hook runs before other modes start processes.
