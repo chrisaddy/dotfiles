@@ -26,7 +26,7 @@ sudo nixos-rebuild switch --flake ~/dotfiles#thunk
 `hosts/thunk/hardware-configuration.nix` is generated on the machine
 (`nixos-generate-config --show-hardware-config`) and must be committed; flakes
 ignore untracked files. Home Manager runs as a NixOS module with
-`headless = false`, `gui = true`, for user `hyperprior`. The login shell stays
+all roles, for user `hyperprior`. The login shell stays
 zsh so `ssh host "a && b"` works; SSH is key-only and wheel has passwordless
 sudo.
 
@@ -92,17 +92,18 @@ hosts/
   io/common.nix        # Shared config of the io model servers (colmena)
   io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration
 home/
-  default.nix          # Main home config (packages, imports, flag wiring)
+  default.nix          # Entry point: picks the role modules
+  roles/               # base, dev, workstation, desktop (see Home Manager roles)
   programs/
     aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
-    common-lisp.nix    # SBCL + Quicklisp (non-headless only)
+    common-lisp.nix    # SBCL + Quicklisp (workstation role)
     ghostty.nix        # Ghostty terminal (gui only)
     helix.nix          # Helix editor
     lazygit.nix        # Lazygit TUI
     neovim.nix         # Neovim via nixvim
     niri.nix           # Niri compositor (Linux, gui only)
-    nushell.nix        # Nushell (login shell; non-headless only)
+    nushell.nix        # Nushell (login shell; workstation role)
     scripts.nix        # `upd`, `exevm`, `swagger` binaries
     starship.nix       # Starship prompt
     tmux.nix           # Tmux (prefix C-a; fzf sessions on prefix+Space, tmux-fzf menu on prefix+F)
@@ -113,21 +114,28 @@ home/
     zsh.nix            # Zsh shell
 ```
 )
-### `headless` and `gui`
+### Home Manager roles
 
-`mkHome` in `flake.nix` takes two independent booleans, both threaded into
-`home/default.nix` via `extraSpecialArgs`:
+`home/default.nix` imports `home/roles/base.nix` and one module for each
+name in `roles`. `mkHome` in `flake.nix` takes `roles` (default: all), and
+the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 
-- `headless` — this is a lightweight VM. It drops nushell (so the machine keeps
-  zsh, because `bootstrap.sh` and `exevm` drive VMs with `ssh host "a && b"`,
-  which nu cannot parse) and the heavy dev toolchain (fzf, opam, rust-analyzer,
-  the language servers, awscli2, google-cloud-sdk, duckdb, ffmpeg, …).
-- `gui` — a desktop belongs here. Gates Ghostty, Niri, Waybar, and Nyxt. It
-  defaults to `!headless`, so the workstations and VMs behave as before, but it
-  is set independently for WSL.
+| Role | Contents | Machines |
+|---|---|---|
+| `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
+| `dev` | Neovim, Emacs, languages, claude-code, rtk, mise, devenv | exe.dev VMs and up |
+| `workstation` | LSPs and heavy toolchain, nushell, SBCL, rex, Obsidian | Macs, thunk, WSL |
+| `desktop` | Blender, sioyek, Nyxt (Linux), WM and bars | Macs, thunk |
 
-Keep them separate. `chris@linux` (WSL2) is exactly the case that needs
-`headless = false` with `gui = false`: the full toolchain and no compositor.
+- `workstation` needs `dev`; an assertion checks it. An unknown role name
+  also fails evaluation.
+- Without `dev`, `EDITOR` is the system `vim`.
+- `gui` (true with `desktop`) is a module argument for details inside a
+  module, such as the Dirvish previews in `emacs.nix` and the Obsidian sync
+  service in `notes.nix`. WSL is the case of `workstation` without
+  `desktop`: the full toolchain and no compositor.
+- Put a new program or package in the lowest role that needs it. A server
+  must stay small.
 
 All program configurations are fully inlined in their .nix files using `xdg.configFile.*.text`.
 
@@ -178,7 +186,7 @@ editors to pick them up. Because the toolchain comes from the shell env, start
 the editor from a shell; launched from a GUI launcher it will not see the opam
 binaries.
 
-OCaml is excluded from headless mode (`exedev@linux`).
+OCaml is in the workstation role only, so not on `exedev@linux`.
 
 ### Emacs IDE support
 
@@ -233,7 +241,7 @@ are referenced only when `gui` is true, since their output is images.
 ### Nushell as login shell
 
 `home/programs/nushell.nix` configures nushell; it is imported whenever
-`headless` is false. `exedev@linux` (headless) stays on zsh, because both
+the workstation role is on. `exedev@linux` (dev only) stays on zsh, because both
 `bootstrap.sh` and `exevm` drive VMs with `ssh host "a && b"` and nushell has
 no `&&`.
 

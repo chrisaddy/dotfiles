@@ -2,8 +2,7 @@
   config,
   pkgs,
   lib,
-  headless ? false,
-  gui ? !headless,
+  gui,
   ...
 }:
 let
@@ -16,11 +15,11 @@ let
   # `--headless` flag. So keeping a vault in sync means keeping the desktop app
   # running, and the only question left is whether it gets a window.
   #
-  # WSL is the machine where it must not: the full toolchain with no compositor
-  # (`gui = false`), but still a real workstation rather than one of the
-  # lightweight VMs (`headless = false`). See mkHome in flake.nix. On the
-  # workstations Obsidian is an ordinary windowed app and needs none of this.
-  syncDaemon = isLinux && !gui && !headless;
+  # WSL is the machine where it must not: a workstation (the only role that
+  # imports this file) without the desktop role. See home/default.nix. On the
+  # other workstations Obsidian is an ordinary windowed app and needs none of
+  # this.
+  syncDaemon = isLinux && !gui;
 
   displayNum = "99";
   display = ":${displayNum}";

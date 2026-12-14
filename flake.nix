@@ -51,17 +51,17 @@
         "aarch64-darwin"
         "x86_64-darwin"
       ];
-      # `headless` means a lightweight VM: no nushell login shell (bootstrap.sh
-      # and exevm drive these with `ssh host "a && b"`, which nu cannot parse)
-      # and none of the heavy dev toolchain. `gui` is the separate question of
-      # whether a compositor/terminal/browser belong here; it defaults to the
-      # headless answer but is set independently for WSL, which wants the full
-      # toolchain with no desktop.
+      # `roles` picks the Home Manager role modules in home/roles; see
+      # home/default.nix. Every machine gets base.
+      allRoles = [
+        "dev"
+        "workstation"
+        "desktop"
+      ];
       mkHome =
         system: username:
         {
-          headless ? false,
-          gui ? !headless,
+          roles ? allRoles,
           # The Windows user profile as WSL sees it (`/mnt/c/Users/<name>`),
           # or null off WSL. Windows programs such as WezTerm read their
           # config from there, not from the WSL home.
@@ -78,8 +78,7 @@
           extraSpecialArgs = {
             inherit
               username
-              headless
-              gui
+              roles
               windowsProfile
               nixvim
               bolt
@@ -126,8 +125,8 @@
               home-manager.users.hyperprior = import ./home;
               home-manager.extraSpecialArgs = {
                 username = "hyperprior";
-                headless = true;
-                gui = false;
+                # Servers: base only, no editors or GUI apps.
+                roles = [ ];
                 windowsProfile = null;
                 inherit nixvim bolt;
               };
@@ -146,8 +145,7 @@
             home-manager.users.chrisaddy = import ./home;
             home-manager.extraSpecialArgs = {
               username = "chrisaddy";
-              headless = false;
-              gui = true;
+              roles = allRoles;
               windowsProfile = null;
               inherit nixvim bolt;
             };
@@ -169,8 +167,7 @@
             home-manager.users.hyperprior = import ./home;
             home-manager.extraSpecialArgs = {
               username = "hyperprior";
-              headless = false;
-              gui = true;
+              roles = allRoles;
               windowsProfile = null;
               inherit nixvim bolt;
             };
@@ -191,7 +188,10 @@
           # WSL2 Arch box: full dev toolchain, but no compositor or terminal
           # emulator — WSLg is not where niri/waybar/ghostty earn their keep.
           wslHome = mkHome "x86_64-linux" "chris" {
-            gui = false;
+            roles = [
+              "dev"
+              "workstation"
+            ];
             windowsProfile = "/mnt/c/Users/ChrisAddy";
           };
         in
@@ -205,7 +205,7 @@
           "chrisaddy@linux" = linuxHome;
           "chrisaddy@linux-arm" = mkHome "aarch64-linux" "chrisaddy" { };
           # exe.dev VM (lightweight, headless)
-          "exedev@linux" = mkHome "x86_64-linux" "exedev" { headless = true; };
+          "exedev@linux" = mkHome "x86_64-linux" "exedev" { roles = [ "dev" ]; };
           # WSL2 Arch
           "chris@linux" = wslHome;
           "chris" = wslHome;

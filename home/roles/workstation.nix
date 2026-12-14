@@ -1,0 +1,46 @@
+# The full workstations (the Macs, thunk, WSL): the heavy toolchain, the
+# language servers, nushell as the login shell and Obsidian. The exe.dev VMs
+# skip it and stay on zsh, because bootstrap.sh and exevm drive them with
+# `ssh host "a && b"`, which nushell cannot parse.
+{ pkgs, ... }:
+{
+  imports = [
+    ../programs/nushell.nix
+    ../programs/common-lisp.nix
+    ../programs/rex.nix
+    ../programs/notes.nix
+  ];
+
+  home.packages = with pkgs; [
+    fzf
+    ninja
+    shfmt # :lang sh — format
+    shellcheck # :lang sh — lint
+    nixfmt # :lang nix — format (nixfmt-rfc-style is now an alias for this)
+    rust-analyzer
+    rustfmt # :lang rust — format-on-save
+    clippy # rust-analyzer's check on save (cargo clippy)
+    lldb
+    clang-tools # clangd, clang-format, clang-tidy
+    # Haskell. haskell-language-server is built for this ghc; the wrapper
+    # picks it when a project uses the same version.
+    ghc
+    cabal-install
+    haskell-language-server
+    # marksman
+    markdown-oxide
+    yaml-language-server # :lang yaml
+    tree-sitter # grammar CLI for neovim/helix
+
+    tuxedo
+
+    gmp
+    m4
+    pkg-config
+    unzip
+
+    # azure-cli
+    ffmpeg
+    graphviz
+  ];
+}
