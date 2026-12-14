@@ -4,3 +4,8 @@ nix/flake.lock
 .stfolder
 
 **/.claude/settings.local.json
+
+# Emacs backups, auto-saves and lock links
+*~
+\#*\#
+.\#*
