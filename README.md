@@ -61,6 +61,11 @@ Headless mode strips graphical programs (Ghostty, Niri, Waybar) and heavy dev to
 
 ## Design Decisions
 
+### Home-row modifiers (NixOS `thunk`)
+
+Tap to type normally. Hold for 200 ms to use `A` / `;` as Shift, `S` / `L` as Alt,
+`D` / `K` as Ctrl, or `F` / `J` as Super. These apply system-wide, including at login.
+
 ### Colemak Navigation
 
 Movement keys are remapped throughout to match Colemak home row:

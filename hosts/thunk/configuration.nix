@@ -42,6 +42,21 @@ in
   services.xserver.xkb.options = "caps:swapescape";
   console.useXkbConfig = true;
 
+  # Wait for a full hold so overlapping taps still type both characters.
+  services.keyd = {
+    enable = true;
+    keyboards.default.settings.main = lib.mapAttrs (key: modifier: "overloadt(${modifier}, ${key}, 200)") {
+      a = "shift";
+      s = "alt";
+      d = "control";
+      f = "meta";
+      j = "meta";
+      k = "control";
+      l = "alt";
+      semicolon = "shift";
+    };
+  };
+
   nix = {
     settings = {
       experimental-features = [
