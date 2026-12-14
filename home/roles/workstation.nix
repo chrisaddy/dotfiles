@@ -39,6 +39,19 @@
     pkg-config
     unzip
 
+    # LaTeX: TeX Live from nixpkgs, the same on macOS and Linux. The medium
+    # scheme holds the common packages; add one with `ps.<name>` below
+    # instead of tlmgr, which cannot write to the Nix store.
+    (texliveMedium.withPackages (
+      ps: with ps; [
+        latexmk
+        biber
+        biblatex
+        chktex
+        latexindent
+      ]
+    ))
+
     # azure-cli
     ffmpeg
     graphviz

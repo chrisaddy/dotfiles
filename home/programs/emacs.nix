@@ -104,6 +104,11 @@ in
     (setq explicit-shell-file-name shell-file-name
           shell-file-name "/bin/sh"
           vterm-shell "${config.home.profileDirectory}/bin/${vtermShell}")
+    ;; No file~ backups, #file# auto-saves or .#file lock links next to
+    ;; the files. Git holds the history, and the stray files got committed.
+    (setq make-backup-files nil
+          auto-save-default nil
+          create-lockfiles nil)
     (menu-bar-mode -1)
     (toggle-scroll-bar -1)
     (tool-bar-mode -1)
