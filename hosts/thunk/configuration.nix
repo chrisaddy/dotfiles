@@ -241,6 +241,18 @@ in
             (keymap-set ewm-mode-map (format "s-%c" (car binding))
                         (ewm-key #'my/ewm-focus-pane :repeat :fullscreen)))
 
+          (keymap-set ewm-mode-map "C-s-h" (ewm-key #'ewm-output-focus-left :fullscreen))
+          (keymap-set ewm-mode-map "C-s-j" (ewm-key #'ewm-output-focus-down :fullscreen))
+          (keymap-set ewm-mode-map "C-s-k" (ewm-key #'ewm-output-focus-up :fullscreen))
+          (keymap-set ewm-mode-map "C-s-l" (ewm-key #'ewm-output-focus-right :fullscreen))
+          (keymap-set ewm-mode-map "s-O" (ewm-key #'ewm-frame-move-to-next-output))
+
+          ;; Unpositioned outputs line up to the right of the laptop, or
+          ;; start at the origin with the lid closed. Match the BenQ across ports.
+          (setopt ewm-output-config
+                  '(("eDP-1" :x 0 :y 0)
+                    ("PNP(BNQ) BenQ RD240Q V3R03055019" :width 1920 :height 1200)))
+
           (setopt ewm-input-config
                   '((keyboard :xkb-layouts "${config.services.xserver.xkb.layout}"
                               :xkb-options "${config.services.xserver.xkb.options}")))
