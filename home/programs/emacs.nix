@@ -104,6 +104,21 @@ in
     (setq explicit-shell-file-name shell-file-name
           shell-file-name "/bin/sh"
           vterm-shell "${config.home.profileDirectory}/bin/${vtermShell}")
+    ;; On macOS, the launchd daemon and an Emacs.app opened from the Dock
+    ;; start with PATH=/usr/bin:/bin:/usr/sbin:/sbin, so programs from the
+    ;; Nix profile (latex and dvipng for org-latex-preview, rg, the LSPs)
+    ;; were not found. Put the profiles first, for exec-path and for the
+    ;; subprocesses that read PATH. envrc still sets PATH per buffer.
+    ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+      (let ((dirs '("${config.home.profileDirectory}/bin"
+                    "/run/current-system/sw/bin"
+                    "/nix/var/nix/profiles/default/bin")))
+        (dolist (dir (reverse dirs))
+          (setq exec-path (cons dir (delete dir exec-path))))
+        (setenv "PATH" (string-join
+                        (delete-dups (append dirs (split-string (or (getenv "PATH") "") ":" t)))
+                        ":")))
+    ''}
     ;; No file~ backups, #file# auto-saves or .#file lock links next to
     ;; the files. Git holds the history, and the stray files got committed.
     (setq make-backup-files nil
@@ -123,6 +138,14 @@ in
     ;; evil-collection-init below). evil's own smaller set for those modes must
     ;; be off before evil loads, or the two collide.
     (setq evil-want-keybinding nil)
+    ;; Soft wrap for prose: long lines wrap at word boundaries in the window,
+    ;; and the file keeps one line per paragraph. Org truncates by default.
+    ;; In those buffers, j/k move by screen line, not by paragraph; this one
+    ;; must also be set before evil loads.
+    (setq org-startup-truncated nil
+          evil-respect-visual-line-mode t)
+    (add-hook 'org-mode-hook #'visual-line-mode)
+    (add-hook 'markdown-mode-hook #'visual-line-mode)
     ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
     ;; the agenda only top-level ones, so the Markdown notes are untouched.
     (setq org-directory "~/notes"
