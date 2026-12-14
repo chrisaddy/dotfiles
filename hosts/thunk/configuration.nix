@@ -136,7 +136,29 @@ in
   # ── Desktop: EWM ──────────────────────────────────────────────────────────
   # The module also turns on services.graphical-desktop (Mesa, fonts,
   # PipeWire), polkit, xdg portals and gnome-keyring.
-  nixpkgs.overlays = [ ewm.overlays.default ];
+  nixpkgs.overlays = [
+    ewm.overlays.default
+    (_: prev: {
+      # EWM paints opaque bands over the wallpaper in panel-exclusive zones.
+      # Keep the reserved space, but only paint the bands without a wallpaper.
+      ewm = prev.ewm.overrideAttrs (old: let
+        patchCore = dep: if dep.pname != "ewm-core" then dep else
+          dep.overrideAttrs (core: {
+            postPatch = (core.postPatch or "") + ''
+              substituteInPlace src/render.rs --replace-fail \
+                'let zones = panel_zones(output_size, geo.working_area);' \
+                'let zones = if layers.background.is_empty() {
+                    panel_zones(output_size, geo.working_area)
+                } else {
+                    Vec::new()
+                };'
+            '';
+          });
+      in {
+        packageRequires = map patchCore old.packageRequires;
+      });
+    })
+  ];
   programs.ewm = {
     enable = true;
     # Your Home Manager Emacs, whose default.el holds the whole config, rather

@@ -67,13 +67,14 @@ in
         border: none;
       }
       window#waybar { background: transparent; color: #c0caf5; }
-      window#waybar label { text-shadow: 0 1px 3px #151521; }
+      window#waybar label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
       .modules-left { margin-left: 12px; }
       .modules-right { margin-right: 12px; }
       #custom-host, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
-        margin: 7px 0 3px;
+        margin: 5px 0;
         padding: 0 12px;
-        background: transparent;
+        background: rgba(36, 40, 59, 0.76);
+        border-radius: 16px;
       }
       #workspaces { padding: 3px; }
       #workspaces button {
@@ -81,11 +82,17 @@ in
         padding: 0 4px;
         background: transparent;
         color: #a9b1d6;
+        border-radius: 13px;
         box-shadow: none;
       }
-      #custom-host, #workspaces button.active { color: #bb9af7; }
-      #workspaces button.active { box-shadow: inset 0 -2px #bb9af7; }
-      #workspaces button:hover, #custom-host:hover { color: #7dcfff; }
+      #custom-host, #workspaces button.active {
+        background: rgba(187, 154, 247, 0.88);
+        color: #151521;
+      }
+      #workspaces button:hover, #custom-host:hover {
+        background: rgba(125, 207, 255, 0.9);
+        color: #151521;
+      }
       #clock { color: #c0caf5; padding: 0 18px; }
       #cpu { color: #ff9e64; }
       #memory { color: #bb9af7; }
