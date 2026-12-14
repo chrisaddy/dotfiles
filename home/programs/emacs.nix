@@ -59,6 +59,7 @@ in
       epkgs.envrc
       epkgs.general
       epkgs.haskell-mode
+      epkgs.ivy
       epkgs.lsp-haskell
       epkgs.lsp-mode
       epkgs.lsp-pyright
@@ -288,6 +289,39 @@ in
     ;; directly under ~/projects as a known project when it starts.
     (setq projectile-project-search-path '(("~/projects/" . 1)))
     (projectile-mode 1)
+
+    ;; Use Ivy for these pickers only; Vertico still handles completing-read.
+    (require 'ivy)
+    (add-to-list 'ivy-re-builders-alist '(ivy-switch-buffer . ivy--regex-fuzzy))
+    (keymap-global-set "C-x b" #'ivy-switch-buffer)
+
+    (defun my/find-project-file (&optional directory)
+      "Fuzzy-find a file in the project or current directory.
+    With a prefix argument, choose DIRECTORY instead."
+      (interactive (list (when current-prefix-arg
+                           (read-directory-name "Search directory: " nil nil t))))
+      (let* ((root (unless directory (projectile-project-root)))
+             (default-directory (or directory root default-directory)))
+        (ivy-read "Find file: "
+                  (if root
+                      (projectile-current-project-files)
+                    (process-lines "${pkgs.fd}/bin/fd" "--type" "f" "--color" "never"))
+                  :re-builder #'ivy--regex-fuzzy
+                  :require-match t
+                  :action #'find-file)))
+
+    (defun my/project-vterm (&optional new)
+      "Open the project's terminal, or the regular vterm outside a project."
+      (interactive "P")
+      (if (projectile-project-root)
+          (projectile-run-vterm new)
+        (vterm new)))
+
+    (defun my/new-vterm ()
+      "Start another terminal without reusing an existing shell."
+      (interactive)
+      (my/project-vterm t))
+
     ;(setq which-key-idle-delay 0.1)
     (general-evil-setup)
     (general-create-definer my/leader-keys
@@ -297,10 +331,11 @@ in
      :global-prefix "M-SPC")
     (my/leader-keys
       "b"   '(:ignore t :which-key "buffers")
-      "bb"  '(switch-to-buffer :which-key "switch buffers")
+      "bb"  '(ivy-switch-buffer :which-key "switch buffers")
       "bk"  '(kill-buffer :which-key "kill buffer")
       "f"   '(:ignore t :which-key "files")
       "ff"  '(find-file :which-key "find file")
+      "fs"  '(my/find-project-file :which-key "fuzzy find file")
       "fd"  '(dirvish :which-key "file manager")
       "ft"  '(dirvish-side :which-key "file tree")
       "p"   '(:keymap projectile-command-map :package projectile :which-key "projects")
@@ -348,7 +383,8 @@ in
       "dq"  '(dape-quit :which-key "quit")
       "dr"  '(dape-restart :which-key "restart")
       "dw"  '(dape-watch-dwim :which-key "watch")
-      "t"   '(vterm :which-key "terminal")
+      "t"   '(my/project-vterm :which-key "project terminal")
+      "T"   '(my/new-vterm :which-key "new terminal")
       "SPC" '(execute-extended-command :which-key "M-x")
       "w"   '(:ignore t :which-key "windows")
       "wh"  '(windmove-left :which-key "focus window left")

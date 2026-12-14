@@ -247,6 +247,17 @@ in
           (keymap-set ewm-mode-map "C-s-l" (ewm-key #'ewm-output-focus-right :fullscreen))
           (keymap-set ewm-mode-map "s-O" (ewm-key #'ewm-frame-move-to-next-output))
 
+          (defun my/ewm-frame-new-other-output ()
+            "Create and focus a workspace on the next connected monitor."
+            (interactive)
+            (let* ((outputs (ewm-get-active-outputs))
+                   (current (ewm--frame-output (ewm--focused-frame)))
+                   (target (or (cadr (member current outputs)) (car outputs))))
+              (unless (cdr outputs) (user-error "No other monitor connected"))
+              (ewm--create-frame-for-output target (ewm-output-active-frame target)
+                                            '((ewm-focus-on-create . t)))))
+          (keymap-set ewm-mode-map "s-T" (ewm-key #'my/ewm-frame-new-other-output))
+
           ;; Unpositioned outputs line up to the right of the laptop, or
           ;; start at the origin with the lid closed. Match the BenQ across ports.
           (setopt ewm-output-config
