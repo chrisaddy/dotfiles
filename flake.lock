@@ -51,11 +51,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797005874,
-        "narHash": "sha256-gRNswbCJH2Wj68uCnUBt7eh8FDtDpzVhhbraLVsZDPI=",
+        "lastModified": 1797245541,
+        "narHash": "sha256-a7KcDPIe2K32s5yBD4OYiGYPq1u7XxU7LSq951wdJbk=",
         "ref": "refs/heads/master",
-        "rev": "6843b67c8fa6f7f92e5c9b4fd69f3c09fd61a698",
-        "revCount": 1283,
+        "rev": "34e84a151fc216ff33f0b10cb3142cf6067e0851",
+        "revCount": 1285,
         "type": "git",
         "url": "https://codeberg.org/ezemtsov/ewm"
       },
@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797128794,
-        "narHash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4=",
+        "lastModified": 1797252359,
+        "narHash": "sha256-22TZjBtGy9roGhrz1kd/8Q8opk70P/y2jgX/uFmaJ30=",
         "owner": "LnL7",
         "repo": "nix-darwin",
-        "rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+        "rev": "d49c4bc6b6e59b49a0096e8b3c53346c9d9af18a",
         "type": "github"
       },
       "original": {
