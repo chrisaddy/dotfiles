@@ -1,10 +1,105 @@
-{
+args@{
   pkgs,
   lib,
   ...
 }:
+let
+  ewm = args.osConfig.programs.ewm.enable or false;
+  niri = pkgs.stdenv.hostPlatform.isLinux && !ewm;
+in
 {
-  xdg.configFile."waybar/config.jsonc" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+  programs.waybar = lib.mkIf ewm {
+    enable = true;
+    systemd.enable = true;
+    settings.mainBar = {
+      layer = "top";
+      position = "top";
+      height = 42;
+      spacing = 6;
+      modules-left = [ "custom/host" "ext/workspaces" ];
+      modules-center = [ "clock" ];
+      modules-right = [ "cpu" "memory" "network" "wireplumber" "battery" ];
+
+      "custom/host" = {
+        format = "  ${args.osConfig.networking.hostName}";
+        tooltip = false;
+        on-click = "emacsclient -e '(ewm-overview-toggle)'";
+      };
+      "ext/workspaces" = {
+        format = "{name}";
+        on-click = "activate";
+      };
+      clock = {
+        format = "  {:%a  %d %b    ·    %H:%M}";
+        tooltip-format = "<tt>{calendar}</tt>";
+      };
+      cpu = {
+        format = "  {usage}%";
+        interval = 5;
+      };
+      memory.format = "  {used:0.1f}G";
+      network = {
+        format-wifi = "  {signalStrength}%";
+        format-ethernet = "󰈀  LAN";
+        format-disconnected = "󰖪  offline";
+        tooltip-format = "{ifname}  {ipaddr}";
+        tooltip-format-wifi = "{essid}  {ipaddr}";
+      };
+      wireplumber = {
+        format = "  {volume}%";
+        format-muted = "󰝟  mute";
+        on-click = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+        scroll-step = 3;
+      };
+      battery = {
+        format = "{icon}  {capacity}%";
+        format-icons = [ "" "" "" "" "" ];
+        format-charging = "  {capacity}%";
+        states = { warning = 25; critical = 12; };
+      };
+    };
+    style = ''
+      * {
+        font-family: "DejaVu Sans Mono", "Symbols Nerd Font Mono";
+        font-size: 13px;
+        font-weight: bold;
+        min-height: 0;
+        border: none;
+      }
+      window#waybar { background: #151521; color: #c0caf5; }
+      .modules-left { margin-left: 12px; }
+      .modules-right { margin-right: 12px; }
+      #custom-host, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
+        margin: 7px 0 3px;
+        padding: 0 12px;
+        background: #24283b;
+        border-radius: 16px;
+      }
+      #custom-host, #workspaces button.active { background: #bb9af7; color: #151521; }
+      #workspaces { padding: 3px; }
+      #workspaces button {
+        min-width: 28px;
+        padding: 0 4px;
+        background: transparent;
+        color: #a9b1d6;
+        border-radius: 13px;
+        box-shadow: none;
+        text-shadow: none;
+      }
+      #workspaces button:hover, #custom-host:hover { background: #7dcfff; color: #151521; }
+      #clock { color: #c0caf5; padding: 0 18px; }
+      #cpu { color: #ff9e64; }
+      #memory { color: #bb9af7; }
+      #network { color: #7dcfff; }
+      #wireplumber { color: #7aa2f7; }
+      #battery { color: #9ece6a; }
+      #battery.warning { color: #e0af68; }
+      #battery.critical, #network.disconnected, #wireplumber.muted { color: #f7768e; }
+      tooltip { background: #24283b; color: #c0caf5; border-radius: 10px; }
+    '';
+  };
+
+  xdg.configFile."waybar/config.jsonc" = lib.mkIf niri {
     text = ''
       {
           "layer": "top",
@@ -65,7 +160,7 @@
     '';
   };
 
-  xdg.configFile."waybar/style.css" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+  xdg.configFile."waybar/style.css" = lib.mkIf niri {
     text = ''
       * {
           font-family: monospace;

@@ -106,6 +106,8 @@ Configured entirely through NixVim. Leader is `Space`.
 
 ### Shell
 
+In Emacs, `SPC t` (`M-x vterm`) opens Nushell, or Zsh on headless VMs.
+
 Zsh with starship prompt, carapace completions, direnv, and zoxide.
 
 Notable aliases:
@@ -113,7 +115,7 @@ Notable aliases:
 - `ls` -> `exa -la`
 - `lss` -> `yazi`
 - `ccc` -> `claude --dangerously-skip-permissions`
-- `upd` -> pull, `nh home switch`, clean, commit, push (one command)
+- `upd` -> pull, update flake inputs, switch (`nh os switch` on `thunk`, `nh home switch` elsewhere), clean, commit, push
 - `exevm()` -> provision exe.dev VMs with dotfiles
 
 ## Packages
@@ -149,7 +151,10 @@ Notable aliases:
 # From anywhere
 upd
 
-# Or manually
+# Or manually — NixOS (includes Home Manager for hyperprior)
+nh os switch ~/dotfiles -H thunk
+
+# Or manually — macOS
 cd ~/dotfiles
 nix run home-manager -- switch --flake '.#chrisaddy@darwin'
 ```

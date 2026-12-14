@@ -11,6 +11,9 @@ let
   # own; this interpreter is not put on PATH.
   debugpyPython = pkgs.python3.withPackages (ps: [ ps.debugpy ]);
 
+  # Headless VMs have no Nushell.
+  vtermShell = if config.programs.nushell.enable then "nu" else "zsh";
+
   # org-fc is on neither ELPA nor MELPA. Its indexer runs shell pipelines
   # through GNU find, grep, xargs, gawk and sha1sum. Store paths replace the
   # bare names, so the BSD tools on macOS and the launchd daemon's sparse
@@ -79,6 +82,7 @@ in
       epkgs.undo-tree
       epkgs.undo-fu
       epkgs.vertico
+      epkgs.vterm
       epkgs.which-key
       # lsp-mode expands completions with placeholders (function arguments)
       # through it.
@@ -93,12 +97,12 @@ in
       ]))
     ];
   extraConfig = ''
-    ;; shell-file-name defaults to the login shell, which is nu. Lisp runs
-    ;; POSIX command lines through it (org-fc's find | xargs | gawk indexer,
-    ;; projectile, compile), and nu rejects them. Interactive shells (M-x
-    ;; shell, term) keep nu through explicit-shell-file-name.
+    ;; Lisp commands (org-fc, projectile, compile) need a POSIX shell.
+    ;; Keep the inherited shell for M-x shell: comint can't render Nu's
+    ;; terminal control sequences. Vterm can, even on a zsh login.
     (setq explicit-shell-file-name shell-file-name
-          shell-file-name "/bin/sh")
+          shell-file-name "/bin/sh"
+          vterm-shell "${config.home.profileDirectory}/bin/${vtermShell}")
     (menu-bar-mode -1)
     (toggle-scroll-bar -1)
     (tool-bar-mode -1)
@@ -177,8 +181,8 @@ in
                          (current-buffer) display)
           (message "PDF pages need a graphical frame (emacsclient -c)"))))
     (add-hook 'pdf-view-mode-hook #'my/pdf-leave-terminal-frame)
-    ;; Line numbers mean nothing on a page image or on reflowed book text.
-    (dolist (hook '(pdf-view-mode-hook nov-mode-hook))
+    ;; Keep the full window width for readers and terminals.
+    (dolist (hook '(pdf-view-mode-hook nov-mode-hook vterm-mode-hook))
       (add-hook hook (lambda () (display-line-numbers-mode -1))))
     ;; A reopened book returns to the last position. save-place handles
     ;; PDFs through saveplace-pdf-view; nov keeps its own record.
@@ -276,7 +280,7 @@ in
     ;; keys such as d and i run evil's editing commands on the read-only
     ;; listing. In Dired, i (or C-x C-q) switches to wdired for renaming.
     (evil-collection-init
-     '(bookmark buff-menu dired ibuffer info nov pdf wdired))
+     '(bookmark buff-menu dired ibuffer info nov pdf vterm wdired))
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
@@ -344,6 +348,7 @@ in
       "dq"  '(dape-quit :which-key "quit")
       "dr"  '(dape-restart :which-key "restart")
       "dw"  '(dape-watch-dwim :which-key "watch")
+      "t"   '(vterm :which-key "terminal")
       "SPC" '(execute-extended-command :which-key "M-x")
       "w"   '(:ignore t :which-key "windows")
       "wh"  '(windmove-left :which-key "focus window left")

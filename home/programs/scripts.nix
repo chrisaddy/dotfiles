@@ -1,4 +1,4 @@
-{
+args@{
   pkgs,
   lib,
   ...
@@ -25,6 +25,16 @@ let
     "bubblewrap" # glycin (system GTK image loading) links against it
     "alsa-lib" # the prebuilt `leaf` binary links the system libasound.so.2
   ];
+  # On NixOS, Home Manager is activated by the system switch, not a
+  # standalone user@linux configuration. nix-darwin also passes osConfig.
+  platform = if pkgs.stdenv.hostPlatform.isDarwin then "darwin" else "linux";
+  switchCommand =
+    if pkgs.stdenv.hostPlatform.isLinux && args ? osConfig then
+      "nh os switch . -H ${lib.escapeShellArg args.osConfig.networking.hostName}"
+    else
+      # Back up files like ~/.profile that third-party installers modify.
+      ''nh home switch . -b backup -c "$(whoami)@${platform}"'';
+
   # `upd` and `exevm` used to be a zsh alias and a zsh function. As real
   # scripts on PATH they work from nushell too, without either shell needing to
   # know about the other. A nu `def` calling `zsh -lc upd` cannot work: -lc
@@ -49,11 +59,6 @@ let
     text = ''
       cd "$HOME/dotfiles"
 
-      case "$(uname)" in
-        Darwin) platform=darwin ;;
-        *)      platform=linux  ;;
-      esac
-
       git pull
 
       # Arch's system layer is outside Nix's reach, so upgrade it too. Passing
@@ -68,11 +73,7 @@ let
       # All inputs, not just nixpkgs: home-manager, nixvim and nix-darwin all
       # follow nixpkgs, so holding them back pairs old modules with new pkgs.
       nix flake update
-      # -b backup because third-party installers write dotfiles Home Manager
-      # owns — rustup, opam and zerobrew all append to ~/.profile, which
-      # programs.bash.enable makes HM's file. Without it activation aborts with
-      # "Existing file ... would be clobbered" and the whole update stops.
-      nh home switch . -b backup -c "$(whoami)@$platform"
+      ${switchCommand}
       # The emacs unit is X-RestartIfChanged=false so a switch can never throw
       # away unsaved buffers, which leaves the server on the previous build's
       # config. Move it onto the new build here, but only when the build

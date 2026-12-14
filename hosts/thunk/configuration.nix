@@ -8,6 +8,19 @@
 
 let
   hmEmacs = config.home-manager.users.hyperprior.programs.emacs;
+  trimPython = pkgs.python3.withPackages (p: [ p.pygobject3 p.pycairo ]);
+  trim = pkgs.stdenvNoCC.mkDerivation {
+    name = "ewm-trim";
+    dontUnpack = true;
+    nativeBuildInputs = [ pkgs.gobject-introspection pkgs.wrapGAppsHook3 ];
+    buildInputs = [ pkgs.gtk3 pkgs.gtk-layer-shell ];
+    installPhase = ''
+      mkdir -p $out/bin
+      echo '#!${trimPython}/bin/python3' > $out/bin/ewm-trim
+      cat ${./ewm-trim.py} >> $out/bin/ewm-trim
+      chmod +x $out/bin/ewm-trim
+    '';
+  };
 in
 {
   imports = [
@@ -116,6 +129,14 @@ in
     emacsPackage = hmEmacs.finalPackage;
   };
 
+  systemd.user.services.ewm-wallpaper = {
+    description = "EWM wallpaper";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    after = [ "ewm.service" ];
+    serviceConfig.ExecStart = "${pkgs.swaybg}/bin/swaybg -m fill -i ${../../bg/a_motorcycle_parked_outside_a_restaurant.jpg}";
+  };
+
   # greetd asks for the password on tty1 and starts the EWM session.
   services.greetd = {
     enable = true;
@@ -138,9 +159,67 @@ in
       # EWM ignores XKB options unless the layout is explicit.
       extraConfig = lib.mkAfter ''
         (with-eval-after-load 'ewm
+          ;; Let General resolve the leader even with a Wayland client focused.
+          (keymap-set ewm-mode-map "M-SPC" (ewm-key :intercept :fullscreen))
           (setopt ewm-input-config
                   '((keyboard :xkb-layouts "${config.services.xserver.xkb.layout}"
-                              :xkb-options "${config.services.xserver.xkb.options}"))))
+                              :xkb-options "${config.services.xserver.xkb.options}")))
+
+          (defun my/ewm-style-frame (frame)
+            (when (display-graphic-p frame)
+              (modify-frame-parameters
+               frame '((internal-border-width . 12) (right-divider-width . 12)
+                       (bottom-divider-width . 12) (alpha-background . 88)))
+              (dolist (face '(internal-border window-divider
+                              window-divider-first-pixel window-divider-last-pixel))
+                (set-face-attribute face frame :foreground "#151521" :background "#151521"))))
+
+          ;; EWM places clients inside Emacs' dividers. Send the same split
+          ;; edges to the click-through layer only when the layout changes.
+          (defvar my/ewm-trim nil)
+          (defvar my/ewm-overview nil)
+          (defvar my/ewm-hidden nil)
+          (defun my/ewm-panes (frame)
+            (let ((scale (ewm--frame-scale frame)))
+              (vconcat
+               (mapcar
+                (lambda (w)
+                  (pcase-let ((`(,x ,y ,r ,b) (window-pixel-edges w)))
+                    (vector (round (/ x scale)) (round (/ y scale))
+                            (round (/ (- r (window-right-divider-width w)) scale))
+                            (round (/ (- b (window-bottom-divider-width w)) scale))
+                            (eq w (frame-selected-window frame)))))
+                (window-list frame 'no-minibuf)))))
+
+          (defun my/ewm-update-trim ()
+            (when (process-live-p my/ewm-trim)
+              (let ((layout
+                     (unless (or my/ewm-overview my/ewm-hidden
+                                 (frame-parameter (selected-frame) 'ewm-floating))
+                       (cl-loop for (output . info) in ewm--output-info
+                                for frame = (ewm-output-active-frame output)
+                                when frame collect
+                                (cons (format "%d,%d" (alist-get 'x info) (alist-get 'y info))
+                                      (my/ewm-panes frame))))))
+                (unless (equal layout (process-get my/ewm-trim 'layout))
+                  (process-put my/ewm-trim 'layout layout)
+                  (process-send-string my/ewm-trim (concat (json-encode layout) "\n"))))))
+
+          (defun my/ewm-start-trim ()
+            (unless (process-live-p my/ewm-trim)
+              (setq my/ewm-trim
+                    (make-process :name "ewm-trim" :noquery t :connection-type 'pipe
+                                  :command '("${trim}/bin/ewm-trim")
+                                  :buffer (get-buffer-create " *ewm-trim*"))))
+            (my/ewm-update-trim))
+
+          (add-hook 'after-make-frame-functions #'my/ewm-style-frame)
+          (add-hook 'ewm-mode-hook #'my/ewm-start-trim)
+          (add-hook 'window-state-change-hook #'my/ewm-update-trim)
+          (add-hook 'ewm-overview-hook
+                    (lambda (open) (setq my/ewm-overview open) (my/ewm-update-trim)))
+          (add-hook 'ewm-hide-hook
+                    (lambda (hidden) (setq my/ewm-hidden hidden) (my/ewm-update-trim))))
       '';
     };
     # EWM's Emacs is the daemon of the graphical session, on the default server

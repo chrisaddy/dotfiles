@@ -76,6 +76,10 @@ in
         tree
         wget
 
+        nyxt
+        claude-code
+        omp
+
         # Development
         git
         hunk
