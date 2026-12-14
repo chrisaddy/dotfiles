@@ -176,6 +176,44 @@ in
         (with-eval-after-load 'ewm
           ;; Let General resolve the leader even with a Wayland client focused.
           (keymap-set ewm-mode-map "M-SPC" (ewm-key :intercept :fullscreen))
+
+          (defun my/ewm-launch-case-sensitive (launch)
+            (let ((completion-ignore-case nil))
+              (funcall launch)))
+          (advice-add 'ewm-launch-app :around #'my/ewm-launch-case-sensitive)
+
+          (defun my/ewm-cross-workspace (frame direction)
+            "Enter the facing edge of the adjacent workspace on FRAME's output."
+            (let* ((strip (ewm--strip-frames (ewm--frame-output frame)))
+                   (left (eq direction 'left))
+                   (target (cadr (memq frame (if left (nreverse strip) strip)))))
+              (when target
+                (let ((edge (if left 'right 'left))
+                      (pane (frame-selected-window target))
+                      next)
+                  (while (setq next (window-in-direction edge pane))
+                    (setq pane next))
+                  (set-frame-selected-window target pane)
+                  (select-frame-set-input-focus target)))))
+
+          (defconst my/ewm-pane-directions
+            '((?h . left) (?j . below) (?k . above) (?l . right)))
+
+          (defun my/ewm-focus-pane (direction)
+            "Focus a neighbor, crossing workspaces only at horizontal edges."
+            (interactive (list (alist-get (event-basic-type last-command-event)
+                                          my/ewm-pane-directions)))
+            (if-let* ((pane (window-in-direction direction)))
+                (select-window pane)
+              (when (memq direction '(left right))
+                (my/ewm-cross-workspace (selected-frame) direction))))
+
+          ;; Super+l used to lock the session.
+          (keymap-set ewm-mode-map "s-L" (ewm-key #'ewm-lock-session :fullscreen))
+          (dolist (binding my/ewm-pane-directions)
+            (keymap-set ewm-mode-map (format "s-%c" (car binding))
+                        (ewm-key #'my/ewm-focus-pane :repeat :fullscreen)))
+
           (setopt ewm-input-config
                   '((keyboard :xkb-layouts "${config.services.xserver.xkb.layout}"
                               :xkb-options "${config.services.xserver.xkb.options}")))

@@ -66,7 +66,7 @@ in
         min-height: 0;
         border: none;
       }
-      window#waybar { background: #151521; color: #c0caf5; }
+      window#waybar { background: transparent; color: #c0caf5; }
       .modules-left { margin-left: 12px; }
       .modules-right { margin-right: 12px; }
       #custom-host, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
