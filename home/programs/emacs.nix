@@ -56,6 +56,7 @@ in
       epkgs.corfu
       epkgs.dape
       epkgs.dirvish
+      epkgs.elfeed
       epkgs.envrc
       epkgs.general
       epkgs.haskell-mode
@@ -942,6 +943,10 @@ in
     ;; .envrc (nix develop, devenv, venvs). Enabled last, as envrc asks, so
     ;; its hook runs before other modes start processes.
     (envrc-global-mode)
+
+    (setq elfeed-feeds
+      '("https://nullprogram.com/feed"
+        "https://planet.emacslife.com/atom.xml"))
   '';
   };
 
