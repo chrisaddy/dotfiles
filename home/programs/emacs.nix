@@ -554,7 +554,7 @@ in
     (my/leader-keys
       "b"   '(:ignore t :which-key "buffers")
       "bb"  '(persp-ivy-switch-buffer :which-key "workspace buffers")
-      "bi"  '(my/workspace-buffers :which-key "buffers by workspace")
+      "bm"  '(my/workspace-buffers :which-key "buffers by workspace")
       "bk"  '(kill-buffer :which-key "kill buffer")
       "TAB"     '(:ignore t :which-key "project spaces")
       "TAB TAB" '(projectile-switch-project :which-key "switch project")
@@ -615,6 +615,8 @@ in
       "dr"  '(dape-restart :which-key "restart")
       "dw"  '(dape-watch-dwim :which-key "watch")
       "s"   '(:ignore t :which-key "perspective")
+      "ss"   '(persp-switch :which-key "perspective switch")
+      "ss"   '(persp-switch :which-key "perspective switch")
       "t"   '(my/project-vterm :which-key "project terminal")
       "T"   '(my/new-vterm :which-key "new terminal")
       "SPC" '(execute-extended-command :which-key "M-x")
@@ -628,6 +630,22 @@ in
     )
 
     (define-key minibuffer-local-map (kbd "<escape>") #'abort-recursive-edit)
+
+    ;; ESC ESC acts as C-g C-g. The first ESC keeps its evil meaning (leave
+    ;; insert state, abort the minibuffer); a second ESC right after it runs
+    ;; whatever C-g is bound to there instead of its own binding. Lone ESC
+    ;; stays instant, which a two-key binding or key translation would not
+    ;; allow: Emacs would wait for the second key. On terminals evil already
+    ;; turns a lone ESC byte into <escape>, so this works in -nw frames too.
+    (defvar my/escape-pending nil
+      "Non-nil when the previous command was invoked by a lone <escape>.")
+    (defun my/escape-escape-quit ()
+      (let ((esc (equal (this-command-keys-vector) [escape])))
+        (when (and esc my/escape-pending)
+          (setq this-command (or (key-binding (kbd "C-g")) #'keyboard-quit)
+                esc nil))
+        (setq my/escape-pending esc)))
+    (add-hook 'pre-command-hook #'my/escape-escape-quit)
 
     ;;; IDE: Rust, Python, C, Haskell and Bend 2.
     ;; Servers come from PATH, so a project's direnv (envrc below) can
