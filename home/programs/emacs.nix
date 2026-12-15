@@ -14,6 +14,19 @@ let
   # Headless VMs have no Nushell.
   vtermShell = if config.programs.nushell.enable then "nu" else "zsh";
 
+  awesomeTab =
+    epkgs:
+    epkgs.trivialBuild {
+      pname = "awesome-tab";
+      version = "7.3-unstable-2026-01-07";
+      src = pkgs.fetchFromGitHub {
+        owner = "manateelazycat";
+        repo = "awesome-tab";
+        rev = "3e8892543fae1591b13f936f7dd8641be5549e6f";
+        hash = "sha256-IsfBh9w+GwJbOtVldLCa3NHVyI5iNTkQ7tW7CfAH/m0=";
+      };
+    };
+
   # org-fc is on neither ELPA nor MELPA. Its indexer runs shell pipelines
   # through GNU find, grep, xargs, gawk and sha1sum. Store paths replace the
   # bare names, so the BSD tools on macOS and the launchd daemon's sparse
@@ -53,6 +66,7 @@ in
     enable = true;
     package = pkgs.emacs;
     extraPackages = epkgs: [
+      (awesomeTab epkgs)
       epkgs.corfu
       epkgs.dape
       epkgs.dirvish
@@ -63,6 +77,7 @@ in
       epkgs.lsp-haskell
       epkgs.lsp-mode
       epkgs.lsp-pyright
+      epkgs.magit
       epkgs.marginalia
       # File icons in Dirvish.
       epkgs.nerd-icons
@@ -422,7 +437,7 @@ in
     ;; keys such as d and i run evil's editing commands on the read-only
     ;; listing. In Dired, i (or C-x C-q) switches to wdired for renaming.
     (evil-collection-init
-     '(bookmark buff-menu dired ibuffer info nov pdf vterm wdired))
+     '(bookmark buff-menu dired ibuffer info magit nov pdf vterm wdired))
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
@@ -430,6 +445,73 @@ in
     ;; directly under ~/projects as a known project when it starts.
     (setq projectile-project-search-path '(("~/projects/" . 1)))
     (projectile-mode 1)
+
+    ;; Awesome-tab uses the tab line, so leave Magit's header line alone.
+    (setq awesometab-hide-tabs-hooks nil)
+    (require 'awesome-tab)
+
+    ;; Redisplay asks about every buffer. Cache by file or working directory,
+    ;; not buffer name: a renamed file or a shell changing repos can move groups.
+    (defvar-local my/tab-group-cache nil)
+    (defun my/tab-groups ()
+      (let ((path (or buffer-file-name
+                      (and (derived-mode-p 'dired-mode 'vterm-mode 'term-mode
+                                           'shell-mode 'eshell-mode 'compilation-mode
+                                           'magit-mode 'magit-process-mode)
+                           default-directory))))
+        (unless (and my/tab-group-cache (equal path (car my/tab-group-cache)))
+          (let ((root (and path (projectile-project-root (file-name-directory path)))))
+            (setq my/tab-group-cache (cons path (list (or root "Other"))))))
+        (cdr my/tab-group-cache)))
+
+    (setq awesome-tab-buffer-groups-function #'my/tab-groups
+          awesome-tab-cycle-scope 'tabs
+          awesome-tab-hide-tab-function
+          (lambda (buffer)
+            (with-current-buffer buffer
+              (derived-mode-p 'ewm-surface-mode 'ewm-placeholder-mode))))
+    (awesome-tab-mode 1)
+
+    ;; Start new spaces at the root. Projectile temporarily binds the
+    ;; outgoing buffer's default-directory to the destination during a
+    ;; switch, so looking for a matching terminal here can pick the old one.
+    (setq tab-bar-show 1
+          projectile-current-project-on-switch 'move-to-end
+          projectile-session-default-action #'projectile-dired
+          projectile-session-auto-save nil
+          projectile-session-restore-on-switch nil)
+    (projectile-session-mode 1)
+
+    (defun my/next-project-space (&optional backward)
+      "Cycle project layouts, skipping ordinary tabs such as *scratch*."
+      (interactive)
+      (let* ((tabs (tab-bar-tabs))
+             (count (length tabs))
+             (index (cl-position 'current-tab tabs :key #'car)))
+        (cl-loop repeat count
+                 do (setq index (mod (+ index (if backward -1 1)) count))
+                 when (alist-get 'projectile-root (cdr (nth index tabs)))
+                 return (tab-select (1+ index))
+                 finally (user-error "Open a project with SPC TAB TAB first"))))
+
+    (defun my/previous-project-space ()
+      (interactive)
+      (my/next-project-space t))
+
+    (defun my/close-project-space ()
+      "Close only this root's buffers, respecting modified files and live processes."
+      (interactive)
+      (let ((root (car (my/tab-groups))))
+        (when (equal root "Other") (user-error "Not in a project"))
+        (let ((buffers (awesome-tab-tab-values (awesome-tab-current-tabset t))))
+          (when (and (yes-or-no-p (format "Close %d buffers in %s? " (length buffers) root))
+                     (seq-every-p (lambda (b) (or (not (buffer-live-p b)) (kill-buffer b)))
+                                  buffers))
+            (when-let* ((tabs (tab-bar-tabs))
+                        (index (cl-position root tabs :test #'equal
+                                            :key (lambda (tab) (alist-get 'projectile-root (cdr tab))))))
+              (unless (cdr tabs) (tab-new))
+              (tab-close (1+ index)))))))
 
     ;; Use Ivy for these pickers only; Vertico still handles completing-read.
     (require 'ivy)
@@ -474,6 +556,13 @@ in
       "b"   '(:ignore t :which-key "buffers")
       "bb"  '(ivy-switch-buffer :which-key "switch buffers")
       "bk"  '(kill-buffer :which-key "kill buffer")
+      "TAB"     '(:ignore t :which-key "project spaces")
+      "TAB TAB" '(projectile-switch-project :which-key "switch project")
+      "TAB h"   '(awesome-tab-backward-tab :which-key "previous buffer tab")
+      "TAB l"   '(awesome-tab-forward-tab :which-key "next buffer tab")
+      "TAB j"   '(my/next-project-space :which-key "next project")
+      "TAB k"   '(my/previous-project-space :which-key "previous project")
+      "TAB d"   '(my/close-project-space :which-key "close project buffers")
       "f"   '(:ignore t :which-key "files")
       "ff"  '(find-file :which-key "find file")
       "fs"  '(my/find-project-file :which-key "fuzzy find file")

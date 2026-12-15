@@ -118,6 +118,18 @@ Configured entirely through NixVim. Leader is `Space`.
 - `<leader>u` Undotree
 - `gd` go to definition, `K` hover
 
+### Emacs project spaces
+
+`SPC TAB TAB` or `SPC p p` opens a Projectile project in its own tab in
+the current frame. Switching back restores its splits and live terminals
+for the duration of the session. `SPC TAB j` / `k` cycles forward / backward
+through open projects without changing desktop workspaces.
+
+`SPC TAB h` / `l` cycles backward / forward through the current repository's
+buffer tabs, including terminals and Magit. Non-project buffers form a
+separate group. `SPC b b` still lists all buffers. `SPC TAB d` asks before
+closing the project's buffers and its layout in this frame.
+
 ### Shell
 
 In Emacs, `SPC t` (`M-x vterm`) opens Nushell, or Zsh on headless VMs.
