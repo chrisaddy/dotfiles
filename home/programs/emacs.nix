@@ -616,7 +616,7 @@ in
       "dw"  '(dape-watch-dwim :which-key "watch")
       "s"   '(:ignore t :which-key "perspective")
       "ss"   '(persp-switch :which-key "perspective switch")
-      "ss"   '(persp-switch :which-key "perspective switch")
+      "sw"   '(persp-state-save :which-key "perspective state save")
       "t"   '(my/project-vterm :which-key "project terminal")
       "T"   '(my/new-vterm :which-key "new terminal")
       "SPC" '(execute-extended-command :which-key "M-x")
