@@ -6,11 +6,13 @@
 #
 #   1. System Settings > General > Login Items & Extensions > Driver
 #      Extensions: turn on .Karabiner-VirtualHIDDevice-Manager.
-#   2. System Settings > Privacy & Security > Input Monitoring: add the
-#      kanata binary (`readlink -f /run/current-system/sw/bin/kanata`).
+#   2. System Settings > Privacy & Security > Input Monitoring and
+#      Accessibility: add the kanata binary to both
+#      (`readlink -f /run/current-system/sw/bin/kanata`).
 #
-# The permission of step 2 is for one store path. When kanata changes
-# version, add the new binary again. Logs: /var/log/kanata.log.
+# The permissions of step 2 are for one store path. When kanata changes
+# version, remove the old entries and add the new binary again.
+# Logs: /var/log/kanata.log.
 { lib, pkgs, ... }:
 
 let

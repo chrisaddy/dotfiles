@@ -15,6 +15,9 @@
   # system-wide, i.e. a dead entry.
   environment.shells = [
     "/etc/profiles/per-user/chrisaddy/bin/nu"
+    # Shells from outside nix-darwin that were in /etc/shells before.
+    "/Users/chrisaddy/.cargo/bin/brush"
+    "/opt/homebrew/bin/zsh"
   ];
 
   # Recommended by AeroSpace (https://nikitabobko.github.io/AeroSpace/guide):
@@ -43,12 +46,21 @@
   # Spotlight shortcuts, 64 (search) and 65 (Finder search window, cmd-alt-space).
   # This is not system.defaults.CustomUserPreferences, because that writes the
   # whole AppleSymbolicHotKeys dict and erases the other shortcut settings.
-  # -dict-add changes only these two keys. activateSettings applies them
+  # plutil -replace changes only these two keys. `defaults write -dict-add`
+  # did the same until macOS 27, which refuses a nested dict there
+  # ("Cannot nest composite types"). export/import goes through cfprefsd, so
+  # no cached copy writes the old values back. activateSettings applies them
   # without a log out.
   system.activationScripts.postActivation.text = ''
-    sudo -u ${config.system.primaryUser} defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
-      -dict-add 64 '<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>' \
-      -dict-add 65 '<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1572864</integer></array></dict></dict>'
+    sudo -u ${config.system.primaryUser} sh -c '
+      set -e
+      plist=$(mktemp)
+      trap "rm -f $plist" EXIT
+      defaults export com.apple.symbolichotkeys "$plist"
+      plutil -replace AppleSymbolicHotKeys.64 -xml "<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>" "$plist"
+      plutil -replace AppleSymbolicHotKeys.65 -xml "<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1572864</integer></array></dict></dict>" "$plist"
+      defaults import com.apple.symbolichotkeys "$plist"
+    '
     sudo -u ${config.system.primaryUser} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
   '';
 

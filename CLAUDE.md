@@ -68,8 +68,21 @@ host's `stateVersion` (and `io.head = true` on io1). colmena connects as
   no authentication.
 
 ### Home Manager
+
+On the Mac, Home Manager runs as a nix-darwin module, so the nix-darwin
+switch above also applies it. Do not run the standalone
+`chrisaddy@darwin` switch on that Mac. The module puts the packages in
+`/etc/profiles/per-user/chrisaddy`, and the standalone switch puts them in
+`~/.nix-profile`; the two remove each other's packages. The first darwin
+switch emptied `~/.nix-profile`, and shells that were open then lost their
+programs.
+
+The darwin system also runs kanata (`darwin/kanata.nix`): the same
+home-row mods as keyd on thunk. The comment at the top of that file gives
+the macOS permissions that it needs, one time for each kanata version.
+
 ```bash
-# Build and activate (macOS Apple Silicon)
+# Build and activate (a Mac without nix-darwin)
 nix run home-manager -- switch --flake '.#chrisaddy@darwin'
 
 # Build and activate (Linux x86_64)
@@ -87,6 +100,7 @@ flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim, 
 bootstrap.sh           # Zero-to-configured setup script
 darwin/
   default.nix          # nix-darwin system config (system packages, platform)
+  kanata.nix           # Home-row mods (kanata + Karabiner DriverKit driver)
 hosts/
   thunk/               # NixOS home server (configuration + hardware-configuration)
   io/common.nix        # Shared config of the io model servers (colmena)
