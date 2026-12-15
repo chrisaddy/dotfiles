@@ -77,7 +77,6 @@ in
       epkgs.org-remark
       epkgs.pdf-tools
       epkgs.projectile
-      epkgs.saveplace-pdf-view
       epkgs.evil-org
       epkgs.tokyo-night
       epkgs.undo-tree
@@ -213,23 +212,31 @@ in
     ;; Keep the full window width for readers and terminals.
     (dolist (hook '(pdf-view-mode-hook nov-mode-hook vterm-mode-hook))
       (add-hook hook (lambda () (display-line-numbers-mode -1))))
-    ;; A reopened book returns to the last position. save-place handles
-    ;; PDFs through saveplace-pdf-view; nov keeps its own record.
+    ;; save-place returns a reopened text file to its last position.
     (save-place-mode 1)
-    (with-eval-after-load 'pdf-view (require 'saveplace-pdf-view))
     ;; Bookmarks record the exact page or position in either reader. They are
     ;; written on every change, because the daemon seldom exits cleanly.
     (setq bookmark-save-flag 1)
     ;; Reading positions of the books under ~/notes are kept in
     ;; ~/notes/.reading, one small file per book, named after the book's path
     ;; under ~/notes. Syncthing carries them to the other workstations.
-    ;; save-place and nov's own record cannot: they live outside ~/notes, are
-    ;; keyed by absolute paths that differ per machine, and each machine
-    ;; would overwrite the whole shared list. For books under ~/notes this
-    ;; restore runs last, so it wins over those two.
+    ;; save-place (with saveplace-pdf-view) and nov's own record cannot: they
+    ;; live outside ~/notes, are keyed by absolute paths that differ per
+    ;; machine, and each machine would overwrite the whole shared list.
+    ;; saveplace-pdf-view is not loaded: it went to its own page after this
+    ;; restore, so the synced page lost.
+    ;;
+    ;; - Opening a book goes to the position in its file.
+    ;; - A PDF page turn writes the file at once.
+    ;; - Every 10 s of idle time, each open book is synced: if it has not
+    ;;   moved since the last read or write and the file holds another
+    ;;   position (another machine wrote it), the book goes there.
+    ;;   Otherwise a moved book writes its position.
     (defvar my/reading-dir (expand-file-name ".reading" org-directory))
     (defvar-local my/reading-saved nil
-      "The position last written or read for this buffer.")
+      "The position last written to or read from this book's file.")
+    (defvar-local my/reading-pending nil
+      "A PDF position to go to once the buffer is shown in a window.")
     (defun my/reading-file ()
       "The position file of the current book, or nil outside ~/notes."
       (when-let* ((file buffer-file-name)
@@ -250,50 +257,82 @@ in
            (when (integerp nov-documents-index)
              (list :index nov-documents-index
                    :point (if window (window-point window) (point))))))))
+    (defun my/reading-read ()
+      "The position in the current book's file, or nil."
+      (when-let* ((file (my/reading-file))
+                  ((file-readable-p file)))
+        (ignore-errors
+          (with-temp-buffer
+            (insert-file-contents file)
+            (read (current-buffer))))))
+    (defun my/reading-write (position)
+      (when-let* ((file (my/reading-file)))
+        (make-directory (file-name-directory file) t)
+        (let ((print-length nil) (print-level nil))
+          (write-region (prin1-to-string position) nil file nil 'silent))
+        (setq my/reading-saved position)))
+    (defun my/reading-goto (position)
+      "Go to POSITION in the current book."
+      (setq my/reading-saved position)
+      (pcase major-mode
+        ('pdf-view-mode
+         (if-let* ((window (get-buffer-window nil t)))
+             (with-selected-window window
+               (pdf-view-goto-page (plist-get position :page) window))
+           ;; Just opened: no window yet. my/reading-apply-pending goes
+           ;; there when the buffer is shown.
+           (setq my/reading-pending position)))
+        ('nov-mode
+         (unless (eql (plist-get position :index) nov-documents-index)
+           (nov-goto-document (min (plist-get position :index)
+                                   (1- (length nov-documents)))))
+         (let ((point (min (plist-get position :point) (point-max))))
+           (goto-char point)
+           (dolist (window (get-buffer-window-list nil nil t))
+             (set-window-point window point))))))
+    (defun my/reading-apply-pending (frame)
+      (dolist (window (window-list frame 'no-minibuf))
+        (with-current-buffer (window-buffer window)
+          (when-let* ((position my/reading-pending))
+            (setq my/reading-pending nil)
+            (ignore-errors
+              (with-selected-window window
+                (pdf-view-goto-page (plist-get position :page) window)))))))
     (defun my/reading-save (&optional buffer)
-      "Write the position of BUFFER (default: current) if it changed."
+      "Write the position of BUFFER (default: current) if it moved."
       (with-current-buffer (or buffer (current-buffer))
-        (when-let* ((position (my/reading-position))
-                    ((not (equal position my/reading-saved)))
-                    (file (my/reading-file)))
-          (make-directory (file-name-directory file) t)
-          (let ((print-length nil) (print-level nil))
-            (write-region (prin1-to-string position) nil file nil 'silent))
-          (setq my/reading-saved position))))
+        (when-let* (((not my/reading-pending))
+                    (position (my/reading-position))
+                    ((not (equal position my/reading-saved))))
+          (my/reading-write position))))
     (defun my/reading-save-all ()
       (dolist (buffer (buffer-list))
         (ignore-errors (my/reading-save buffer))))
+    (defun my/reading-sync (buffer)
+      "Take a newer position of BUFFER from another machine, else write it."
+      (with-current-buffer buffer
+        (when-let* (((not my/reading-pending))
+                    (position (my/reading-position)))
+          (let ((disk (my/reading-read)))
+            (if (and disk
+                     (equal position my/reading-saved)
+                     (not (equal disk my/reading-saved)))
+                (my/reading-goto disk)
+              (my/reading-save))))))
+    (defun my/reading-sync-all ()
+      (dolist (buffer (buffer-list))
+        (ignore-errors (my/reading-sync buffer))))
     (defun my/reading-restore ()
       "Go to the position saved for this book, on this or another machine."
       (interactive)
-      (when-let* ((file (my/reading-file))
-                  ((file-readable-p file))
-                  (position (ignore-errors
-                              (with-temp-buffer
-                                (insert-file-contents file)
-                                (read (current-buffer))))))
-        (setq my/reading-saved position)
-        (pcase major-mode
-          ('pdf-view-mode
-           ;; In find-file-hook the buffer has no window yet; go to the page
-           ;; once it is shown.
-           (let ((buffer (current-buffer))
-                 (page (plist-get position :page)))
-             (run-at-time 0 nil
-                          (lambda ()
-                            (when-let* ((window (get-buffer-window buffer t)))
-                              (with-selected-window window
-                                (pdf-view-goto-page page)))))))
-          ('nov-mode
-           (nov-goto-document (min (plist-get position :index)
-                                   (1- (length nov-documents))))
-           (goto-char (min (plist-get position :point) (point-max)))))))
+      (when-let* ((position (my/reading-read)))
+        (my/reading-goto position)))
     (add-hook 'find-file-hook #'my/reading-restore 90)
+    (add-hook 'window-buffer-change-functions #'my/reading-apply-pending)
     (add-hook 'pdf-view-after-change-page-hook #'my/reading-save)
     (add-hook 'kill-buffer-hook #'my/reading-save)
     (add-hook 'kill-emacs-hook #'my/reading-save-all)
-    ;; nov has no hook for movement inside a chapter.
-    (run-with-idle-timer 10 t #'my/reading-save-all)
+    (run-with-idle-timer 10 t #'my/reading-sync-all)
     ;; PDF highlights are annotations stored in the PDF itself, kept when
     ;; the buffer is saved. EPUB highlights and their notes go through
     ;; org-remark into ~/notes/marginalia.org and are redrawn when the book
