@@ -220,6 +220,77 @@ in
     ;; Bookmarks record the exact page or position in either reader. They are
     ;; written on every change, because the daemon seldom exits cleanly.
     (setq bookmark-save-flag 1)
+    ;; Reading positions of the books under ~/notes are kept in
+    ;; ~/notes/.reading, one small file per book, named after the book's path
+    ;; under ~/notes. Syncthing carries them to the other workstations.
+    ;; save-place and nov's own record cannot: they live outside ~/notes, are
+    ;; keyed by absolute paths that differ per machine, and each machine
+    ;; would overwrite the whole shared list. For books under ~/notes this
+    ;; restore runs last, so it wins over those two.
+    (defvar my/reading-dir (expand-file-name ".reading" org-directory))
+    (defvar-local my/reading-saved nil
+      "The position last written or read for this buffer.")
+    (defun my/reading-file ()
+      "The position file of the current book, or nil outside ~/notes."
+      (when-let* ((file buffer-file-name)
+                  ((file-in-directory-p file org-directory)))
+        (expand-file-name (concat (file-relative-name file org-directory) ".eld")
+                          my/reading-dir)))
+    (defun my/reading-position ()
+      "The position in the current PDF or EPUB buffer, or nil."
+      (let ((window (get-buffer-window nil t)))
+        (pcase major-mode
+          ('pdf-view-mode
+           ;; A PDF page belongs to a window; without one there is no page.
+           (when window (list :page (pdf-view-current-page window))))
+          ('nov-mode
+           (when (integerp nov-documents-index)
+             (list :index nov-documents-index
+                   :point (if window (window-point window) (point))))))))
+    (defun my/reading-save (&optional buffer)
+      "Write the position of BUFFER (default: current) if it changed."
+      (with-current-buffer (or buffer (current-buffer))
+        (when-let* ((position (my/reading-position))
+                    ((not (equal position my/reading-saved)))
+                    (file (my/reading-file)))
+          (make-directory (file-name-directory file) t)
+          (let ((print-length nil) (print-level nil))
+            (write-region (prin1-to-string position) nil file nil 'silent))
+          (setq my/reading-saved position))))
+    (defun my/reading-save-all ()
+      (dolist (buffer (buffer-list))
+        (ignore-errors (my/reading-save buffer))))
+    (defun my/reading-restore ()
+      "Go to the position saved for this book, on this or another machine."
+      (interactive)
+      (when-let* ((file (my/reading-file))
+                  ((file-readable-p file))
+                  (position (ignore-errors
+                              (with-temp-buffer
+                                (insert-file-contents file)
+                                (read (current-buffer))))))
+        (setq my/reading-saved position)
+        (pcase major-mode
+          ('pdf-view-mode
+           ;; In find-file-hook the buffer has no window yet; go to the page
+           ;; once it is shown.
+           (let ((buffer (current-buffer))
+                 (page (plist-get position :page)))
+             (run-at-time 0 nil
+                          (lambda ()
+                            (when-let* ((window (get-buffer-window buffer t)))
+                              (with-selected-window window
+                                (pdf-view-goto-page page)))))))
+          ('nov-mode
+           (nov-goto-document (min (plist-get position :index)
+                                   (1- (length nov-documents))))
+           (goto-char (min (plist-get position :point) (point-max)))))))
+    (add-hook 'find-file-hook #'my/reading-restore 90)
+    (add-hook 'pdf-view-after-change-page-hook #'my/reading-save)
+    (add-hook 'kill-buffer-hook #'my/reading-save)
+    (add-hook 'kill-emacs-hook #'my/reading-save-all)
+    ;; nov has no hook for movement inside a chapter.
+    (run-with-idle-timer 10 t #'my/reading-save-all)
     ;; PDF highlights are annotations stored in the PDF itself, kept when
     ;; the buffer is saved. EPUB highlights and their notes go through
     ;; org-remark into ~/notes/marginalia.org and are redrawn when the book
@@ -384,6 +455,7 @@ in
       "rh"  '(my/highlight :which-key "highlight")
       "rj"  '(bookmark-jump :which-key "jump to bookmark")
       "rn"  '(org-remark-open :which-key "highlight notes")
+      "rr"  '(my/reading-restore :which-key "resume from other machine")
       "c"   '(:ignore t :which-key "code")
       "ca"  '(lsp-execute-code-action :which-key "code action")
       "cc"  '(project-compile :which-key "compile project")
