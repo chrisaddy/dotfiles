@@ -39,13 +39,19 @@ let
     l = "ralt";
     ";" = "rsft";
   };
-  keys = lib.attrNames homeRow;
+  # Caps Lock and Escape change places.
+  layer = {
+    caps = "esc";
+    esc = "caps";
+  }
+  // lib.mapAttrs (key: modifier: "(tap-hold 200 200 ${key} ${modifier})") homeRow;
+  keys = lib.attrNames layer;
   config = pkgs.writeText "kanata.kbd" ''
     (defcfg
       process-unmapped-keys yes)
     (defsrc ${lib.concatStringsSep " " keys})
     (deflayer base
-      ${lib.concatMapStringsSep "\n  " (key: "(tap-hold 200 200 ${key} ${homeRow.${key}})") keys})
+      ${lib.concatMapStringsSep "\n  " (key: layer.${key}) keys})
   '';
 in
 {
