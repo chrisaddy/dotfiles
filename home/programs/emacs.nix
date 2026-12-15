@@ -146,7 +146,7 @@ in
           evil-respect-visual-line-mode t)
     (add-hook 'org-mode-hook #'visual-line-mode)
     (add-hook 'markdown-mode-hook #'visual-line-mode)
-    ;; ~/notes is also the Obsidian vault: Org reads only its .org files and
+    ;; ~/notes also holds Markdown notes: Org reads only its .org files and
     ;; the agenda only top-level ones, so the Markdown notes are untouched.
     (setq org-directory "~/notes"
           org-agenda-files (list org-directory)

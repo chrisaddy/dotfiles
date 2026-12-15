@@ -1,0 +1,72 @@
+# Syncthing keeps ~/notes the same on the workstations, peer to peer over
+# Tailscale. It replaced Obsidian Sync.
+#
+# Each machine makes its own key on the first start of the service, or with
+# `syncthing generate --home=<dir>`. The key stays on the machine and out of
+# this repo; only the device ID below is public. To add a machine:
+#
+#   1. Switch on it once, so the service starts and makes the key.
+#   2. Get the ID: `syncthing device-id --home=<dir>` (dir: below).
+#   3. Put the ID in `devices`, then switch on every machine.
+#
+# <dir> is ~/Library/Application Support/Syncthing on macOS and
+# ~/.local/state/syncthing on Linux. The web UI is http://127.0.0.1:8384.
+{ config, lib, ... }:
+let
+  tailnet = "tail27c5.ts.net";
+
+  # Keys are the machines' Tailscale names. `id = null` means that the
+  # machine has no key yet; it is left out until it has one.
+  devices = {
+    m4.id = "JXPZJDT-W4KXCTZ-YK4F4WM-ANXSJCX-CZBSXW3-4I3KB6E-6MKWTBZ-V76FGAN";
+    thunk.id = null;
+  };
+
+  known = lib.filterAttrs (_: device: device.id != null) devices;
+in
+{
+  services.syncthing = {
+    enable = true;
+    settings = {
+      options = {
+        # Tailnet only: peers are found at the addresses below. No public
+        # discovery servers, no public relays and no usage reports.
+        globalAnnounceEnabled = false;
+        relaysEnabled = false;
+        natEnabled = false;
+        urAccepted = -1;
+      };
+
+      devices = lib.mapAttrs (name: device: {
+        inherit (device) id;
+        addresses = [
+          "tcp://${name}.${tailnet}:22000"
+          "quic://${name}.${tailnet}:22000"
+        ];
+      }) known;
+
+      folders.notes = {
+        path = "${config.home.homeDirectory}/notes";
+        devices = lib.attrNames known;
+        # Keeps old copies of changed and deleted files in .stversions:
+        # one per hour for a day, one per day for a month, then one a week
+        # up to maxAge.
+        versioning = {
+          type = "staggered";
+          params.maxAge = toString (90 * 24 * 60 * 60);
+        };
+        # Not synced. `(?d)` lets Syncthing delete the file when the
+        # directory that holds it is deleted on another machine.
+        ignorePatterns = [
+          "(?d).DS_Store"
+          # Emacs lock links, auto-saves and backups
+          ".#*"
+          "#*#"
+          "*~"
+          # The old Obsidian vault settings
+          ".obsidian"
+        ];
+      };
+    };
+  };
+}

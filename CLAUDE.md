@@ -124,20 +124,29 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 |---|---|---|
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
 | `dev` | Neovim, Emacs, languages, claude-code, rtk, mise, devenv | exe.dev VMs and up |
-| `workstation` | LSPs and heavy toolchain, nushell, SBCL, rex, Obsidian | Macs, thunk, WSL |
+| `workstation` | LSPs and heavy toolchain, nushell, SBCL, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Nyxt (Linux), WM and bars | Macs, thunk |
 
 - `workstation` needs `dev`; an assertion checks it. An unknown role name
   also fails evaluation.
 - Without `dev`, `EDITOR` is the system `vim`.
 - `gui` (true with `desktop`) is a module argument for details inside a
-  module, such as the Dirvish previews in `emacs.nix` and the Obsidian sync
-  service in `notes.nix`. WSL is the case of `workstation` without
-  `desktop`: the full toolchain and no compositor.
+  module, such as the Dirvish previews in `emacs.nix`. WSL is the case of
+  `workstation` without `desktop`: the full toolchain and no compositor.
 - Put a new program or package in the lowest role that needs it. A server
   must stay small.
 
 All program configurations are fully inlined in their .nix files using `xdg.configFile.*.text`.
+
+### Syncthing (`~/notes`)
+
+`home/programs/syncthing.nix` (workstation role) syncs `~/notes` between
+the workstations over Tailscale only: no global discovery, relays or NAT
+traversal. Each machine keeps its own key outside the repo; the module lists
+the public device IDs, and a machine with `id = null` is left out until it
+has one. The comment at the top of the file has the steps to add a machine.
+Versions of changed and deleted files go to `~/notes/.stversions`. thunk
+opens port 22000 (TCP and UDP) on `tailscale0` only.
 
 ### Common Lisp / Quicklisp
 

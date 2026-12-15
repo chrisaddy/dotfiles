@@ -118,6 +118,13 @@ in
   # Tailscale's UDP port are meant to be the only openings.
   networking.firewall.enable = true;
 
+  # Syncthing (home/programs/syncthing.nix) syncs ~/notes with the other
+  # workstations over the tailnet only.
+  networking.firewall.interfaces.tailscale0 = {
+    allowedTCPPorts = [ 22000 ];
+    allowedUDPPorts = [ 22000 ];
+  };
+
   environment.systemPackages = with pkgs; [
     git
     vim

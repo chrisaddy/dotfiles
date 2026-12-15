@@ -3,7 +3,7 @@
 # ./roles. base is always on; the others add to it:
 #
 # - dev: editors, language toolchains and the agent CLIs (exe.dev VMs).
-# - workstation: the heavy toolchain, nushell and Obsidian. Needs dev.
+# - workstation: the heavy toolchain, nushell and Syncthing. Needs dev.
 # - desktop: GUI apps, the window manager and its bars.
 #
 # A server (the io hosts) has no roles beyond base.
@@ -34,7 +34,7 @@ in
     }
   ];
 
-  # Modules that only change detail (emacs.nix, notes.nix) read this instead
+  # Modules that only change detail (emacs.nix) read this instead
   # of the role list.
   _module.args.gui = lib.elem "desktop" roles;
 }

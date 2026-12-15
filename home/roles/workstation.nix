@@ -1,14 +1,14 @@
 # The full workstations (the Macs, thunk, WSL): the heavy toolchain, the
-# language servers, nushell as the login shell and Obsidian. The exe.dev VMs
-# skip it and stay on zsh, because bootstrap.sh and exevm drive them with
-# `ssh host "a && b"`, which nushell cannot parse.
+# language servers, nushell as the login shell and Syncthing for ~/notes.
+# The exe.dev VMs skip it and stay on zsh, because bootstrap.sh and exevm
+# drive them with `ssh host "a && b"`, which nushell cannot parse.
 { pkgs, ... }:
 {
   imports = [
     ../programs/nushell.nix
     ../programs/common-lisp.nix
     ../programs/rex.nix
-    ../programs/notes.nix
+    ../programs/syncthing.nix
   ];
 
   home.packages = with pkgs; [
