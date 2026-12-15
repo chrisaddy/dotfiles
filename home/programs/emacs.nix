@@ -242,7 +242,10 @@ in
         (pcase major-mode
           ('pdf-view-mode
            ;; A PDF page belongs to a window; without one there is no page.
-           (when window (list :page (pdf-view-current-page window))))
+           ;; This is what the pdf-view-current-page macro expands to. The
+           ;; macro itself cannot be used: this file is byte-compiled before
+           ;; pdf-tools loads, so the call would compile as a function call.
+           (when window (list :page (image-mode-window-get 'page window))))
           ('nov-mode
            (when (integerp nov-documents-index)
              (list :index nov-documents-index
