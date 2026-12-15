@@ -125,7 +125,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
 | `dev` | Neovim, Emacs, languages, claude-code, rtk, mise, devenv | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, SBCL, rex, Syncthing | Macs, thunk, WSL |
-| `desktop` | Blender, sioyek, Nyxt (Linux), WM and bars | Macs, thunk |
+| `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
 
 - `workstation` needs `dev`; an assertion checks it. An unknown role name
   also fails evaluation.

@@ -1,7 +1,11 @@
 # Machines with a screen: GUI apps, the window manager and its bars. Each WM
 # module gates itself on the platform (AeroSpace and SketchyBar on macOS,
 # Niri and Waybar on Linux).
-{ pkgs, lib, ... }:
+args@{ pkgs, lib, ... }:
+let
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  systemFirefox = args.osConfig.programs.firefox.enable or false;
+in
 {
   imports = [
     ../programs/aerospace.nix
@@ -16,6 +20,19 @@
       blender
       sioyek
     ]
-    # On macOS, nyxt needs webkitgtk, which nixpkgs marks broken there.
-    ++ lib.optionals stdenv.hostPlatform.isLinux [ nyxt ];
+    ++ lib.optional (isLinux && !systemFirefox) firefox;
+
+  home.sessionVariables = lib.mkIf isLinux {
+    BROWSER = "firefox";
+  };
+
+  xdg.mimeApps = lib.mkIf isLinux {
+    enable = true;
+    defaultApplications = lib.genAttrs [
+      "text/html"
+      "application/xhtml+xml"
+      "x-scheme-handler/http"
+      "x-scheme-handler/https"
+    ] (_: [ "firefox.desktop" ]);
+  };
 }

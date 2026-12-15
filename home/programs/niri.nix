@@ -117,7 +117,7 @@
           Alt+Return hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
           Alt+O hotkey-overlay-title="Open an Application: rofi" { spawn "rofi" "-show" "drun"; }
           Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
-          Alt+B hotkey-overlay-title="Open Browser: Chrome" { spawn "google-chrome-stable";}
+          Alt+B hotkey-overlay-title="Open Browser: Firefox" { spawn "firefox"; }
 
           Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
 
