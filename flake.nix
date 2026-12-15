@@ -20,6 +20,8 @@
       url = "github:Emerging-Patterns/bolt";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Autolith pins the nixpkgs/Quicklisp set used by its Lisp images.
+    autolith.url = "github:lambda-symbolics/autolith";
     # Emacs Wayland Manager: the compositor on thunk.
     ewm = {
       url = "git+https://codeberg.org/ezemtsov/ewm";
@@ -40,6 +42,7 @@
       nix-darwin,
       nixvim,
       bolt,
+      autolith,
       ewm,
       colmena,
       ...
@@ -82,6 +85,7 @@
               windowsProfile
               nixvim
               bolt
+              autolith
               ;
           };
         };
@@ -147,7 +151,7 @@
               username = "chrisaddy";
               roles = allRoles;
               windowsProfile = null;
-              inherit nixvim bolt;
+              inherit nixvim bolt autolith;
             };
           }
         ];
@@ -169,7 +173,7 @@
               username = "hyperprior";
               roles = allRoles;
               windowsProfile = null;
-              inherit nixvim bolt;
+              inherit nixvim bolt autolith;
             };
           }
         ];

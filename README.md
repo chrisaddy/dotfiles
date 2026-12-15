@@ -120,15 +120,17 @@ Configured entirely through NixVim. Leader is `Space`.
 
 ### Emacs project spaces
 
-`SPC TAB TAB` or `SPC p p` opens a Projectile project in its own tab in
-the current frame. Switching back restores its splits and live terminals
-for the duration of the session. `SPC TAB j` / `k` cycles forward / backward
-through open projects without changing desktop workspaces.
+`SPC TAB TAB` or `SPC p p` opens a Projectile project in its own Perspective
+workspace in the current frame. Switching back restores its splits and live
+terminals. `SPC TAB j` / `k` cycles through workspaces. `SPC t` reopens a
+workspace's terminal and `SPC T` starts another at the project root. Changing
+directory in a shell doesn't move it to another workspace.
 
-`SPC TAB h` / `l` cycles backward / forward through the current repository's
-buffer tabs, including terminals and Magit. Non-project buffers form a
-separate group. `SPC b b` still lists all buffers. `SPC TAB d` asks before
-closing the project's buffers and its layout in this frame.
+`SPC b b`, `C-x b` and `SPC p b` search the current workspace's buffers.
+`SPC TAB h` / `l` cycles through them. `SPC b i` lists buffers grouped by
+workspace. Press `RET` on a group heading to fold it or on a buffer to
+visit it in its workspace. `SPC TAB d` asks before closing the workspace
+and killing its unshared buffers.
 
 ### Shell
 

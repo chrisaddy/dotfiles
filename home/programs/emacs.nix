@@ -14,19 +14,6 @@ let
   # Headless VMs have no Nushell.
   vtermShell = if config.programs.nushell.enable then "nu" else "zsh";
 
-  awesomeTab =
-    epkgs:
-    epkgs.trivialBuild {
-      pname = "awesome-tab";
-      version = "7.3-unstable-2026-01-07";
-      src = pkgs.fetchFromGitHub {
-        owner = "manateelazycat";
-        repo = "awesome-tab";
-        rev = "3e8892543fae1591b13f936f7dd8641be5549e6f";
-        hash = "sha256-IsfBh9w+GwJbOtVldLCa3NHVyI5iNTkQ7tW7CfAH/m0=";
-      };
-    };
-
   # org-fc is on neither ELPA nor MELPA. Its indexer runs shell pipelines
   # through GNU find, grep, xargs, gawk and sha1sum. Store paths replace the
   # bare names, so the BSD tools on macOS and the launchd daemon's sparse
@@ -66,7 +53,6 @@ in
     enable = true;
     package = pkgs.emacs;
     extraPackages = epkgs: [
-      (awesomeTab epkgs)
       epkgs.corfu
       epkgs.dape
       epkgs.dirvish
@@ -91,6 +77,7 @@ in
       (orgFc epkgs)
       epkgs.org-remark
       epkgs.pdf-tools
+      epkgs.perspective
       epkgs.projectile
       epkgs.evil-org
       epkgs.tokyo-night
@@ -453,84 +440,82 @@ in
     (setq projectile-project-search-path '(("~/projects/" . 1)))
     (projectile-mode 1)
 
-    ;; Awesome-tab uses the tab line, so leave Magit's header line alone.
-    (setq awesometab-hide-tabs-hooks nil)
-    (require 'awesome-tab)
+    ;; Project roots double as workspace names: two checkouts with the same
+    ;; basename stay separate, even after changing directory in a terminal.
+    (require 'perspective)
+    (setq persp-suppress-no-prefix-key-warning t
+          persp-modestring-short t
+          persp-sort 'oldest)
+    (persp-mode 1)
+    ;; Closing a client frame must not kill the daemon's live shells.
+    (when (daemonp) (remove-hook 'delete-frame-functions #'persp-delete-frame))
 
-    ;; Redisplay asks about every buffer. Cache by file or working directory,
-    ;; not buffer name: a renamed file or a shell changing repos can move groups.
-    (defvar-local my/tab-group-cache nil)
-    (defun my/tab-groups ()
-      (let ((path (or buffer-file-name
-                      (and (derived-mode-p 'dired-mode 'vterm-mode 'term-mode
-                                           'shell-mode 'eshell-mode 'compilation-mode
-                                           'magit-mode 'magit-process-mode)
-                           default-directory))))
-        (unless (and my/tab-group-cache (equal path (car my/tab-group-cache)))
-          (let ((root (and path (projectile-project-root (file-name-directory path)))))
-            (setq my/tab-group-cache (cons path (list (or root "Other"))))))
-        (cdr my/tab-group-cache)))
+    (defun my/switch-project-space ()
+      (let* ((root (expand-file-name default-directory))
+             (name (abbreviate-file-name (directory-file-name root)))
+             (new (not (gethash name (perspectives-hash)))))
+        ;; Projectile calls its action in a temporary buffer. Capture point
+        ;; and the outgoing layout in the real selected buffer instead.
+        (set-buffer (window-buffer))
+        (persp-switch name)
+        (when new
+          (setq default-directory (file-name-as-directory root))
+          (dired root))))
+    (setq projectile-current-project-on-switch 'move-to-end
+          projectile-switch-project-action #'my/switch-project-space)
 
-    (setq awesome-tab-buffer-groups-function #'my/tab-groups
-          awesome-tab-cycle-scope 'tabs
-          awesome-tab-hide-tab-function
-          (lambda (buffer)
-            (with-current-buffer buffer
-              (derived-mode-p 'ewm-surface-mode 'ewm-placeholder-mode))))
-    (awesome-tab-mode 1)
-
-    ;; Start new spaces at the root. Projectile temporarily binds the
-    ;; outgoing buffer's default-directory to the destination during a
-    ;; switch, so looking for a matching terminal here can pick the old one.
-    (setq tab-bar-show 1
-          projectile-current-project-on-switch 'move-to-end
-          projectile-session-default-action #'projectile-dired
-          projectile-session-auto-save nil
-          projectile-session-restore-on-switch nil)
-    (projectile-session-mode 1)
-
-    (defun my/next-project-space (&optional backward)
-      "Cycle project layouts, skipping ordinary tabs such as *scratch*."
-      (interactive)
-      (let* ((tabs (tab-bar-tabs))
-             (count (length tabs))
-             (index (cl-position 'current-tab tabs :key #'car)))
-        (cl-loop repeat count
-                 do (setq index (mod (+ index (if backward -1 1)) count))
-                 when (alist-get 'projectile-root (cdr (nth index tabs)))
-                 return (tab-select (1+ index))
-                 finally (user-error "Open a project with SPC TAB TAB first"))))
-
-    (defun my/previous-project-space ()
-      (interactive)
-      (my/next-project-space t))
+    (defun my/workspace-root ()
+      (let ((name (persp-current-name)))
+        (if (file-name-absolute-p name)
+            (file-name-as-directory (expand-file-name name))
+          (projectile-project-root))))
 
     (defun my/close-project-space ()
-      "Close only this root's buffers, respecting modified files and live processes."
       (interactive)
-      (let ((root (car (my/tab-groups))))
-        (when (equal root "Other") (user-error "Not in a project"))
-        (let ((buffers (awesome-tab-tab-values (awesome-tab-current-tabset t))))
-          (when (and (yes-or-no-p (format "Close %d buffers in %s? " (length buffers) root))
-                     (seq-every-p (lambda (b) (or (not (buffer-live-p b)) (kill-buffer b)))
-                                  buffers))
-            (when-let* ((tabs (tab-bar-tabs))
-                        (index (cl-position root tabs :test #'equal
-                                            :key (lambda (tab) (alist-get 'projectile-root (cdr tab))))))
-              (unless (cdr tabs) (tab-new))
-              (tab-close (1+ index)))))))
+      (let ((name (persp-current-name)))
+        (when (yes-or-no-p (format "Close %s and kill its unshared buffers? " name))
+          (persp-kill name))))
+
+    (defun my/visit-workspace-buffer ()
+      "Visit a buffer in its workspace instead of importing it here."
+      (interactive)
+      (if (get-text-property (point) 'ibuffer-filter-group-name)
+          (ibuffer-toggle-filter-group)
+        (let* ((buf (ibuffer-current-buffer t))
+               (name (car (persp-ibuffer-name buf))))
+          (quit-window)
+          (when (and (gethash name (perspectives-hash))
+                     (not (persp-is-current-buffer buf)))
+            (persp-switch name))
+          (if-let* ((window (get-buffer-window buf)))
+              (select-window window)
+            (switch-to-buffer buf)))))
+
+    (defun my/workspace-buffers ()
+      "Show collapsible groups of buffers by perspective."
+      (interactive)
+      (let ((ibuffer-show-empty-filter-groups nil))
+        (ibuffer nil "*Workspaces*" nil nil nil
+                 (mapcar (lambda (name) (list name (list 'persp-name name)))
+                         (persp-names))))
+      (evil-local-set-key 'normal (kbd "RET") #'my/visit-workspace-buffer))
+
+    (defun my/workspace-buffer-skip (window buffer _bury-or-kill)
+      (not (memq buffer (persp-buffers (persp-curr (window-frame window))))))
+    (setq switch-to-prev-buffer-skip #'my/workspace-buffer-skip)
 
     ;; Use Ivy for these pickers only; Vertico still handles completing-read.
     (require 'ivy)
     (add-to-list 'ivy-re-builders-alist '(ivy-switch-buffer . ivy--regex-fuzzy))
-    (keymap-global-set "C-x b" #'ivy-switch-buffer)
+    (keymap-global-set "C-x b" #'persp-ivy-switch-buffer)
+    (keymap-set projectile-command-map "b" #'persp-ivy-switch-buffer)
 
     (defun my/find-project-file (&optional directory)
       "Fuzzy-find a file in the project or current directory.
     With a prefix argument, choose DIRECTORY instead."
       (interactive (list (when current-prefix-arg
                            (read-directory-name "Search directory: " nil nil t))))
-      (let* ((root (unless directory (projectile-project-root)))
+      (let* ((root (unless directory (my/workspace-root)))
              (default-directory (or directory root default-directory)))
         (ivy-read "Find file: "
                   (if root
@@ -541,11 +526,18 @@ in
                   :action #'find-file)))
 
     (defun my/project-vterm (&optional new)
-      "Open the project's terminal, or the regular vterm outside a project."
+      "Reuse this workspace's shell, or start one in its project root."
       (interactive "P")
-      (if (projectile-project-root)
-          (projectile-run-vterm new)
-        (vterm new)))
+      (if-let* ((shell (unless new
+                         (cl-find-if (lambda (buf)
+                                       (and (buffer-live-p buf)
+                                            (with-current-buffer buf
+                                              (and (derived-mode-p 'vterm-mode)
+                                                   (get-buffer-process buf)))))
+                                     (persp-current-buffers) :from-end t))))
+          (switch-to-buffer shell)
+        (let ((default-directory (or (my/workspace-root) default-directory)))
+          (vterm (format "*vterm %s*" (persp-current-name))))))
 
     (defun my/new-vterm ()
       "Start another terminal without reusing an existing shell."
@@ -561,15 +553,16 @@ in
      :global-prefix "M-SPC")
     (my/leader-keys
       "b"   '(:ignore t :which-key "buffers")
-      "bb"  '(ivy-switch-buffer :which-key "switch buffers")
+      "bb"  '(persp-ivy-switch-buffer :which-key "workspace buffers")
+      "bi"  '(my/workspace-buffers :which-key "buffers by workspace")
       "bk"  '(kill-buffer :which-key "kill buffer")
       "TAB"     '(:ignore t :which-key "project spaces")
       "TAB TAB" '(projectile-switch-project :which-key "switch project")
-      "TAB h"   '(awesome-tab-backward-tab :which-key "previous buffer tab")
-      "TAB l"   '(awesome-tab-forward-tab :which-key "next buffer tab")
-      "TAB j"   '(my/next-project-space :which-key "next project")
-      "TAB k"   '(my/previous-project-space :which-key "previous project")
-      "TAB d"   '(my/close-project-space :which-key "close project buffers")
+      "TAB h"   '(previous-buffer :which-key "previous buffer")
+      "TAB l"   '(next-buffer :which-key "next buffer")
+      "TAB j"   '(persp-next :which-key "next workspace")
+      "TAB k"   '(persp-prev :which-key "previous workspace")
+      "TAB d"   '(my/close-project-space :which-key "close workspace")
       "f"   '(:ignore t :which-key "files")
       "ff"  '(find-file :which-key "find file")
       "fs"  '(my/find-project-file :which-key "fuzzy find file")

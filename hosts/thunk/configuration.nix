@@ -8,19 +8,13 @@
 
 let
   hmEmacs = config.home-manager.users.hyperprior.programs.emacs;
-  trimPython = pkgs.python3.withPackages (p: [ p.pygobject3 p.pycairo ]);
-  trim = pkgs.stdenvNoCC.mkDerivation {
-    name = "ewm-trim";
-    dontUnpack = true;
-    nativeBuildInputs = [ pkgs.gobject-introspection pkgs.wrapGAppsHook3 ];
-    buildInputs = [ pkgs.gtk3 pkgs.gtk-layer-shell ];
-    installPhase = ''
-      mkdir -p $out/bin
-      echo '#!${trimPython}/bin/python3' > $out/bin/ewm-trim
-      cat ${./ewm-trim.py} >> $out/bin/ewm-trim
-      chmod +x $out/bin/ewm-trim
-    '';
-  };
+  trim = pkgs.runCommandCC "ewm-trim.so" {
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.gtk3 ];
+  } ''
+    $CC -O2 -Wall -shared -fPIC -I${pkgs.emacs-pgtk}/include \
+      ${./ewm-trim.c} -o "$out" $(pkg-config --cflags --libs gtk+-3.0)
+  '';
 in
 {
   imports = [
@@ -305,61 +299,67 @@ in
                   '((keyboard :xkb-layouts "${config.services.xserver.xkb.layout}"
                               :xkb-options "${config.services.xserver.xkb.options}")))
 
+          (module-load "${trim}")
+          (defvar my/ewm-overview nil)
+          (defvar my/ewm-hidden nil)
+          (defvar my/ewm-echo-frame nil)
+
+          (defun my/ewm-pane (w rings)
+            (pcase-let ((`(,x ,y ,r ,b) (window-pixel-edges w)))
+              (setq r (- r (window-right-divider-width w))
+                    b (- b (window-bottom-divider-width w)))
+              ;; Wayland clients cover the frame with square corners.
+              (vector x y r b
+                      (if (or (window-minibuffer-p w)
+                              (ewm-surface-buffer-p (window-buffer w)))
+                          0 (min 11 (/ (- r x) 2) (/ (- b y) 2)))
+                      (cond ((or (not rings) (window-minibuffer-p w)) 0)
+                            ((eq w (frame-selected-window (window-frame w))) 2)
+                            (t 1)))))
+
+          (defun my/ewm-trim-frame (frame)
+            (when (and (eq (window-system frame) 'pgtk)
+                       (not (frame-parent frame)))
+              ;; Keep an active minibuffer or message, but clear the idle strip.
+              (let* ((rings (not (or my/ewm-overview my/ewm-hidden
+                                     (frame-parameter frame 'ewm-floating))))
+                     (panes (mapcar (lambda (w) (my/ewm-pane w rings))
+                                    (window-list frame (eq frame my/ewm-echo-frame)
+                                                 (frame-first-window frame))))
+                     (border (frame-parameter frame 'internal-border-width)))
+                (when (> (aref (car panes) 1) border)
+                  (push (vector border border (- (frame-pixel-width frame) border)
+                                (aref (car panes) 1) 0 0) panes))
+                (ewm-trim-set (string-to-number (frame-parameter frame 'window-id))
+                              (vconcat panes)))))
+
+          (defun my/ewm-show-message (text)
+            ;; Messages can be drawn immediately, before the next redisplay.
+            (when (and (not (string-empty-p text))
+                       (not (eq my/ewm-echo-frame (selected-frame))))
+              (setq my/ewm-echo-frame (selected-frame))
+              (my/ewm-trim-frame my/ewm-echo-frame))
+            nil)
+
+          (defun my/ewm-clear-message ()
+            (when-let* ((frame my/ewm-echo-frame))
+              (setq my/ewm-echo-frame nil)
+              (when (frame-live-p frame) (my/ewm-trim-frame frame))))
+
           (defun my/ewm-style-frame (frame)
             (when (display-graphic-p frame)
               (modify-frame-parameters
                frame '((internal-border-width . 12) (right-divider-width . 12)
-                       (bottom-divider-width . 12) (alpha-background . 88)
-                       (borders-respect-alpha-background . t)))
-              ;; PGTK paints dividers with the foreground, borders with the background.
-              (let ((bg (face-background 'default frame)))
-                (set-face-background 'internal-border bg frame)
-                (dolist (face '(window-divider window-divider-first-pixel
-                                window-divider-last-pixel))
-                  (set-face-foreground face bg frame)))))
-
-          ;; EWM places clients inside Emacs' dividers. Send the same split
-          ;; edges to the click-through layer only when the layout changes.
-          (defvar my/ewm-trim nil)
-          (defvar my/ewm-overview nil)
-          (defvar my/ewm-hidden nil)
-          (defun my/ewm-panes (frame)
-            (let ((scale (ewm--frame-scale frame)))
-              (vconcat
-               (mapcar
-                (lambda (w)
-                  (pcase-let ((`(,x ,y ,r ,b) (window-pixel-edges w)))
-                    (vector (round (/ x scale)) (round (/ y scale))
-                            (round (/ (- r (window-right-divider-width w)) scale))
-                            (round (/ (- b (window-bottom-divider-width w)) scale))
-                            (eq w (frame-selected-window frame)))))
-                (window-list frame 'no-minibuf)))))
+                       (bottom-divider-width . 12) (alpha-background . 88)))
+              (my/ewm-trim-frame frame)))
 
           (defun my/ewm-update-trim ()
-            (when (process-live-p my/ewm-trim)
-              (let ((layout
-                     (unless (or my/ewm-overview my/ewm-hidden
-                                 (frame-parameter (selected-frame) 'ewm-floating))
-                       (cl-loop for (output . info) in ewm--output-info
-                                for frame = (ewm-output-active-frame output)
-                                when frame collect
-                                (cons (format "%d,%d" (alist-get 'x info) (alist-get 'y info))
-                                      (my/ewm-panes frame))))))
-                (unless (equal layout (process-get my/ewm-trim 'layout))
-                  (process-put my/ewm-trim 'layout layout)
-                  (process-send-string my/ewm-trim (concat (json-encode layout) "\n"))))))
-
-          (defun my/ewm-start-trim ()
-            (unless (process-live-p my/ewm-trim)
-              (setq my/ewm-trim
-                    (make-process :name "ewm-trim" :noquery t :connection-type 'pipe
-                                  :command '("${trim}/bin/ewm-trim")
-                                  :buffer (get-buffer-create " *ewm-trim*"))))
-            (my/ewm-update-trim))
+            (mapc #'my/ewm-trim-frame (frame-list)))
 
           (add-hook 'after-make-frame-functions #'my/ewm-style-frame)
-          (add-hook 'ewm-mode-hook #'my/ewm-start-trim)
-          (add-hook 'window-state-change-hook #'my/ewm-update-trim)
+          (add-hook 'window-state-change-functions #'my/ewm-trim-frame)
+          (add-hook 'set-message-functions #'my/ewm-show-message 90)
+          (add-function :after clear-message-function #'my/ewm-clear-message)
           (add-hook 'ewm-overview-hook
                     (lambda (open) (setq my/ewm-overview open) (my/ewm-update-trim)))
           (add-hook 'ewm-hide-hook

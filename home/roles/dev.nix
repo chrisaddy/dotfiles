@@ -3,6 +3,7 @@
 {
   pkgs,
   lib,
+  autolith,
   ...
 }:
 let
@@ -60,6 +61,8 @@ in
       # the one on PATH.
       (lib.hiPrio secretspec)
     ]
+    ++ lib.optional (autolith.packages ? ${pkgs.stdenv.hostPlatform.system})
+      autolith.packages.${pkgs.stdenv.hostPlatform.system}.default
     ++ lib.optionals isLinux [
       # Both wrappers ship bin/cc, c++ and cpp, and nixpkgs already marks gcc
       # lowPrio, so it ties with clang in buildEnv. hiPrio keeps those names
