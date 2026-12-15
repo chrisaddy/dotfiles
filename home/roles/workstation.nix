@@ -6,7 +6,6 @@
 {
   imports = [
     ../programs/nushell.nix
-    ../programs/common-lisp.nix
     ../programs/rex.nix
     ../programs/syncthing.nix
   ];

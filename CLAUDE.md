@@ -111,7 +111,6 @@ home/
   programs/
     aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
-    common-lisp.nix    # SBCL + Quicklisp (workstation role)
     ghostty.nix        # Ghostty terminal (gui only)
     helix.nix          # Helix editor
     lazygit.nix        # Lazygit TUI
@@ -138,7 +137,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 |---|---|---|
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
 | `dev` | Neovim, Emacs, languages, claude-code, rtk, mise, devenv | exe.dev VMs and up |
-| `workstation` | LSPs and heavy toolchain, nushell, SBCL, rex, Syncthing | Macs, thunk, WSL |
+| `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
 
 - `workstation` needs `dev`; an assertion checks it. An unknown role name
@@ -161,24 +160,6 @@ the public device IDs, and a machine with `id = null` is left out until it
 has one. The comment at the top of the file has the steps to add a machine.
 Versions of changed and deleted files go to `~/notes/.stversions`. thunk
 opens port 22000 (TCP and UDP) on `tailscale0` only.
-
-### Common Lisp / Quicklisp
-
-`home/programs/common-lisp.nix` installs SBCL, which is what Sly (Doom's
-`:lang common-lisp`) starts. Quicklisp is a mutable tree in `~/quicklisp`,
-outside the Nix store. Activation installs it once, from an installer pinned by
-hash, when `~/quicklisp/setup.lisp` is missing; offline, that only warns and
-the next switch retries. `~/.sbclrc` is Home Manager's file and loads Quicklisp
-into every SBCL, so `(ql:add-to-init-file)` is neither needed nor able to work.
-
-Nothing updates Quicklisp automatically, `upd` included. From a REPL:
-
-```lisp
-(ql:update-client)
-(ql:update-dist "quicklisp")
-```
-
-Quicklisp fetches libraries over plain HTTP without verifying them.
 
 ### OCaml / opam
 
