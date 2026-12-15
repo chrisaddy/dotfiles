@@ -614,6 +614,7 @@ in
       "dq"  '(dape-quit :which-key "quit")
       "dr"  '(dape-restart :which-key "restart")
       "dw"  '(dape-watch-dwim :which-key "watch")
+      "s"   '(:ignore t :which-key "perspective")
       "t"   '(my/project-vterm :which-key "project terminal")
       "T"   '(my/new-vterm :which-key "new terminal")
       "SPC" '(execute-extended-command :which-key "M-x")
