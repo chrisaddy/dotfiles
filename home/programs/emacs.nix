@@ -170,6 +170,13 @@ in
     (global-set-key (kbd "C-c c") #'org-capture)
     (global-set-key (kbd "C-c l") #'org-store-link)
     (add-hook 'org-mode-hook #'evil-org-mode)
+    ;; Source blocks that C-c C-c runs. Haskell blocks go to a ghci session
+    ;; through haskell-mode's inf-haskell; ghc is in the workstation role.
+    (with-eval-after-load 'org
+      (org-babel-do-load-languages
+       'org-babel-load-languages
+       '((emacs-lisp . t)
+         (haskell . t))))
     (with-eval-after-load 'org-agenda
       (require 'evil-org-agenda)
       (evil-org-agenda-set-keys))

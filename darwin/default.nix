@@ -1,6 +1,8 @@
 { config, ... }:
 
 {
+  imports = [ ./kanata.nix ];
+
   environment.systemPackages = [
   ];
 
