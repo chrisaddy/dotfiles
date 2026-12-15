@@ -309,10 +309,14 @@ in
             (when (display-graphic-p frame)
               (modify-frame-parameters
                frame '((internal-border-width . 12) (right-divider-width . 12)
-                       (bottom-divider-width . 12) (alpha-background . 88)))
-              (dolist (face '(internal-border window-divider
-                              window-divider-first-pixel window-divider-last-pixel))
-                (set-face-attribute face frame :foreground "#151521" :background "#151521"))))
+                       (bottom-divider-width . 12) (alpha-background . 88)
+                       (borders-respect-alpha-background . t)))
+              ;; PGTK paints dividers with the foreground, borders with the background.
+              (let ((bg (face-background 'default frame)))
+                (set-face-background 'internal-border bg frame)
+                (dolist (face '(window-divider window-divider-first-pixel
+                                window-divider-last-pixel))
+                  (set-face-foreground face bg frame)))))
 
           ;; EWM places clients inside Emacs' dividers. Send the same split
           ;; edges to the click-through layer only when the layout changes.
