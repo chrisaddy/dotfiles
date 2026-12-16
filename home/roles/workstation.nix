@@ -55,6 +55,7 @@
     ffmpeg
     graphviz
     webcamize
+    mpv
     yt-dlp
   ];
 }
