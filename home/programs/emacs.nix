@@ -427,12 +427,17 @@ in
      '(line-number-minor-tick ((((type tty)) :background "unspecified-bg"))))
 
     (evil-mode 1)
-    ;; buff-menu, dired, elfeed, ibuffer and info replace evil's own bindings for
+    ;; buff-menu, dired, ibuffer and info replace evil's own bindings for
     ;; those modes, which evil-want-keybinding turned off. Without them, Dired
     ;; keys such as d and i run evil's editing commands on the read-only
     ;; listing. In Dired, i (or C-x C-q) switches to wdired for renaming.
     (evil-collection-init
-     '(bookmark buff-menu dired elfeed ibuffer info magit nov pdf vterm wdired))
+     '(bookmark buff-menu dired ibuffer info magit nov pdf vterm wdired))
+    ;; Elfeed buffers start in Emacs state, so elfeed's own keys work
+    ;; (RET show, b browser, g refresh, s filter, r/u read state). In normal
+    ;; state, evil's motions take RET and b.
+    (dolist (mode '(elfeed-search-mode elfeed-show-mode))
+      (evil-set-initial-state mode 'emacs))
     (vertico-mode)
     (marginalia-mode)
     (which-key-mode 1)
