@@ -966,6 +966,7 @@ in
         "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/refs/heads/main/feeds/mila-news.xml"
         "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/refs/heads/main/feeds/mistral-news.xml"
         "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/refs/heads/main/feeds/ai-rss-feeds-news.xml"
+"https://openai.com/news/rss.xml"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UC2WmuBuFq6gL08QYG-JjXKw"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCOaO_RMYpcFH5uKt5M8FnDg"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCg8URTuNrV3yYHy9gZsK-zA"
