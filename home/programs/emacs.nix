@@ -953,6 +953,8 @@ in
       '("https://nullprogram.com/feed"
         "https://planet.emacslife.com/atom.xml"
         "https://xkcd.com/atom.xml"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UC2WmuBuFq6gL08QYG-JjXKw"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UCOaO_RMYpcFH5uKt5M8FnDg"
       ))
   '';
   };
