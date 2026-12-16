@@ -955,7 +955,13 @@ in
         "https://xkcd.com/atom.xml"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UC2WmuBuFq6gL08QYG-JjXKw"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCOaO_RMYpcFH5uKt5M8FnDg"
-      ))
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UCg8URTuNrV3yYHy9gZsK-zA"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UCrSIvbFncPSlK6AdwE2QboA"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UC0uTPqBCFIpZxlz_Lv1tk_g"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UClWkDGXEzsh77GAhs90wpXw"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UC2WHjPDvbE6O328n17ZGcfg"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UCts-XMcexTiPSR8QbyRGFxA"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UCYwLV1gDwzGbg7jXQ52bVnQ"))
   '';
   };
 
