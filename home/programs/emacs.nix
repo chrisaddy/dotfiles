@@ -946,7 +946,9 @@ in
 
     (setq elfeed-feeds
       '("https://nullprogram.com/feed"
-        "https://planet.emacslife.com/atom.xml"))
+        "https://planet.emacslife.com/atom.xml"
+        "https://xkcd.com/atom.xml"
+      ))
   '';
   };
 

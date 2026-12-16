@@ -7,11 +7,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797430279,
-        "narHash": "sha256-UhU+jNtTRtY81hSKDRvkwcfyrpOOiQGhofcZNnfSsBY=",
+        "lastModified": 1797448589,
+        "narHash": "sha256-0l890zny/TE+Bhy6TKE6oziN7mAEnxDsGPpjKjeWzE0=",
         "owner": "lambda-symbolics",
         "repo": "autolith",
-        "rev": "2464299cfa0a51643c23dc15dc6bffbdc1930803",
+        "rev": "7893eac8ff3f75f88883599dd4986dfc28e8a91e",
         "type": "github"
       },
       "original": {
@@ -135,11 +135,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797432926,
-        "narHash": "sha256-dXgLvnqs50UtSZRjm73ArauIvjyVAftD0qtEV+NNm+U=",
+        "lastModified": 1797446702,
+        "narHash": "sha256-pumMmFD6p56bluuDVcqD9Q1BNJ3V4uvYX+GfyUmwnkM=",
         "ref": "refs/heads/master",
-        "rev": "50a59aeb05988ecab64bef4afdd08c43fb38a45c",
-        "revCount": 1296,
+        "rev": "594222884ea19577a842003aa4536413a7eaabe6",
+        "revCount": 1298,
         "type": "git",
         "url": "https://codeberg.org/ezemtsov/ewm"
       },
