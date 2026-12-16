@@ -957,6 +957,7 @@ in
         "https://simonwillison.net/atom/everything/"
         "https://latent.space/feed"
         "https://tldr.tech/ai/archives"
+        "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/refs/heads/main/feeds/tldr-ai.xml"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UC2WmuBuFq6gL08QYG-JjXKw"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCOaO_RMYpcFH5uKt5M8FnDg"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCg8URTuNrV3yYHy9gZsK-zA"
