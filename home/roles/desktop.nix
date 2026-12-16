@@ -17,8 +17,6 @@ in
   home.packages =
     with pkgs;
     [
-      blender
-      sioyek
     ]
     ++ lib.optional (isLinux && !systemFirefox) firefox;
 
