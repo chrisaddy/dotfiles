@@ -54,5 +54,6 @@
     # azure-cli
     ffmpeg
     graphviz
+    webcamize
   ];
 }
