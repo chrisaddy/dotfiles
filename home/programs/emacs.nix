@@ -57,6 +57,7 @@ in
       epkgs.dape
       epkgs.dirvish
       epkgs.elfeed
+      epkgs.empv
       epkgs.envrc
       epkgs.general
       epkgs.haskell-mode
@@ -976,6 +977,8 @@ in
         "https://www.youtube.com/feeds/videos.xml?channel_id=UC2WHjPDvbE6O328n17ZGcfg"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCts-XMcexTiPSR8QbyRGFxA"
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCYwLV1gDwzGbg7jXQ52bVnQ"))
+
+    (setq empv-base-directory "~/Music")
   '';
   };
 
