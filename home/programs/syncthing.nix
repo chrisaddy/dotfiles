@@ -1,5 +1,8 @@
-# Syncthing keeps ~/notes the same on the workstations, peer to peer over
-# Tailscale. It replaced Obsidian Sync.
+# Syncthing keeps ~/notes the same on the workstations and the phone, peer to
+# peer. It replaced Obsidian Sync. Peers find each other by Syncthing's own
+# discovery (the LAN broadcast and the global discovery servers) and fall
+# back to the public relays when no direct connection works, e.g. from WSL
+# behind its NAT. Relayed traffic is end-to-end encrypted.
 #
 # Each machine makes its own key on the first start of the service, or with
 # `syncthing generate --home=<dir>`. The key stays on the machine and out of
@@ -11,15 +14,19 @@
 #
 # <dir> is ~/Library/Application Support/Syncthing on macOS and
 # ~/.local/state/syncthing on Linux. The web UI is http://127.0.0.1:8384.
+#
+# Home Manager overwrites the device and folder lists on every switch, so a
+# device added in the web UI is gone after the next switch: add it here.
 { config, lib, ... }:
 let
-  tailnet = "tail27c5.ts.net";
-
-  # Keys are the machines' Tailscale names. `id = null` means that the
-  # machine has no key yet; it is left out until it has one.
+  # Keys are the device names shown in the web UI. `id = null` means that
+  # the machine has no key yet; it is left out until it has one.
   devices = {
     m4.id = "JXPZJDT-W4KXCTZ-YK4F4WM-ANXSJCX-CZBSXW3-4I3KB6E-6MKWTBZ-V76FGAN";
-    thunk.id = null;
+    thunk.id = "HKORQ6A-ZS5DC3F-ZRLRFIR-RB6MGHQ-PNQLUNW-R3ME6PH-PXVPWUY-RKB66Q6";
+    # The WSL2 Arch box
+    mgfbjuv98.id = "LADJ4EP-OR4NOB5-6JWMPI5-VNONVCY-2YHITBT-RDJMUL6-WK2473U-7SBLWAO";
+    iphone.id = "5ADNFHF-YDKPQGQ-PXVVCGZ-3YKXTA2-SH7GYEQ-OCKGIPO-GQHENJ3-2262SQV";
   };
 
   known = lib.filterAttrs (_: device: device.id != null) devices;
@@ -29,20 +36,20 @@ in
     enable = true;
     settings = {
       options = {
-        # Tailnet only: peers are found at the addresses below. No public
-        # discovery servers, no public relays and no usage reports.
-        globalAnnounceEnabled = false;
-        relaysEnabled = false;
-        natEnabled = false;
+        # Syncthing's defaults, set explicitly: Home Manager only writes the
+        # options listed here, so leaving one out would keep the old value
+        # (false) on machines that ran the tailnet-only config.
+        localAnnounceEnabled = true;
+        globalAnnounceEnabled = true;
+        relaysEnabled = true;
+        natEnabled = true;
+        # No usage reports.
         urAccepted = -1;
       };
 
-      devices = lib.mapAttrs (name: device: {
+      devices = lib.mapAttrs (_: device: {
         inherit (device) id;
-        addresses = [
-          "tcp://${name}.${tailnet}:22000"
-          "quic://${name}.${tailnet}:22000"
-        ];
+        addresses = [ "dynamic" ];
       }) known;
 
       folders.notes = {

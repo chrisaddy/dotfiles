@@ -108,16 +108,18 @@ in
     openFirewall = true;
   };
 
-  # On by default; spelled out because SSH (services.openssh.openFirewall) and
-  # Tailscale's UDP port are meant to be the only openings.
+  # On by default; spelled out because SSH (services.openssh.openFirewall),
+  # Tailscale's UDP port and Syncthing's ports are meant to be the only
+  # openings.
   networking.firewall.enable = true;
 
   # Syncthing (home/programs/syncthing.nix) syncs ~/notes with the other
-  # workstations over the tailnet only.
-  networking.firewall.interfaces.tailscale0 = {
-    allowedTCPPorts = [ 22000 ];
-    allowedUDPPorts = [ 22000 ];
-  };
+  # devices: 22000 TCP/UDP for sync connections, 21027 UDP for LAN discovery.
+  networking.firewall.allowedTCPPorts = [ 22000 ];
+  networking.firewall.allowedUDPPorts = [
+    22000
+    21027
+  ];
 
   environment.systemPackages = with pkgs; [
     git
