@@ -3,6 +3,7 @@
   pkgs,
   lib,
   gui,
+  windowsProfile,
   osConfig ? { },
   ...
 }:
@@ -55,7 +56,8 @@ in
 {
   programs.emacs = {
     enable = true;
-    package = pkgs.emacs;
+    # WSLg is Wayland: pgtk draws natively there, not blurred through XWayland.
+    package = if windowsProfile != null then pkgs.emacs-pgtk else pkgs.emacs;
     extraPackages = epkgs: [
       epkgs.corfu
       epkgs.dape

@@ -10,6 +10,7 @@
 {
   lib,
   roles,
+  windowsProfile,
   ...
 }:
 let
@@ -35,6 +36,6 @@ in
   ];
 
   # Modules that only change detail (emacs.nix) read this instead
-  # of the role list.
-  _module.args.gui = lib.elem "desktop" roles;
+  # of the role list. WSL has no desktop role, but WSLg shows GUI frames.
+  _module.args.gui = lib.elem "desktop" roles || windowsProfile != null;
 }
