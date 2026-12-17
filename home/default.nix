@@ -9,6 +9,7 @@
 # A server (the io hosts) has no roles beyond base.
 {
   lib,
+  pkgs,
   roles,
   windowsProfile,
   ...
@@ -38,4 +39,14 @@ in
   # Modules that only change detail (emacs.nix) read this instead
   # of the role list. WSL has no desktop role, but WSLg shows GUI frames.
   _module.args.gui = lib.elem "desktop" roles || windowsProfile != null;
+
+  # WSLg: Nix GTK does not search /usr/share/icons, so give it a cursor
+  # theme. WSL has no accessibility bus; NO_AT_BRIDGE stops GTK asking.
+  home.pointerCursor = lib.mkIf (windowsProfile != null) {
+    package = pkgs.adwaita-icon-theme;
+    name = "Adwaita";
+    size = 24;
+    gtk.enable = true;
+  };
+  home.sessionVariables = lib.mkIf (windowsProfile != null) { NO_AT_BRIDGE = "1"; };
 }
