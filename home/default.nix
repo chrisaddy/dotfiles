@@ -43,6 +43,7 @@ in
   # WSLg: Nix GTK does not search /usr/share/icons, so give it a cursor
   # theme. WSL has no accessibility bus; NO_AT_BRIDGE stops GTK asking.
   home.pointerCursor = lib.mkIf (windowsProfile != null) {
+    enable = true;
     package = pkgs.adwaita-icon-theme;
     name = "Adwaita";
     size = 24;
