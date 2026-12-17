@@ -70,6 +70,8 @@ in
           ".#*"
           "#*#"
           "*~"
+          # Elfeed writes its index here, then renames it to index
+          "index.tmp"
           # The old Obsidian vault settings
           ".obsidian"
         ];

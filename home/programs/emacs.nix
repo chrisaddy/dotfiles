@@ -575,6 +575,9 @@ in
       "fs"  '(my/find-project-file :which-key "fuzzy find file")
       "fd"  '(dirvish :which-key "file manager")
       "ft"  '(dirvish-side :which-key "file tree")
+      "m"   '(:ignore t :which-key "music")
+      "mp"  '(empv-play :which-key "play music")
+      "my"  '(empv-youtube :which-key "play youtube")
       "p"   '(:keymap projectile-command-map :package projectile :which-key "projects")
       "o"   '(:ignore t :which-key "org")
       "oa"  '(org-agenda :which-key "org agenda")
@@ -949,6 +952,15 @@ in
     ;; .envrc (nix develop, devenv, venvs). Enabled last, as envrc asks, so
     ;; its hook runs before other modes start processes.
     (envrc-global-mode)
+
+    ;; The database is in ~/notes, so Syncthing syncs it between machines.
+    ;; Elfeed reads the index only when the database is not loaded, and the
+    ;; daemon keeps it loaded. So q in the list saves and unloads it, and the
+    ;; next M-x elfeed reads the copy that Syncthing brought. Keep elfeed open
+    ;; on one machine at a time: the last save wins.
+    (setq elfeed-db-directory "~/notes/.elfeed")
+    (with-eval-after-load 'elfeed-search
+      (keymap-set elfeed-search-mode-map "q" #'elfeed-db-unload))
 
     (setq elfeed-feeds
       '("https://nullprogram.com/feed"
