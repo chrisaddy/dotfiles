@@ -236,6 +236,11 @@ are referenced only when `gui` is true, since their output is images.
   GitHub tag. Its indexer's `find`/`grep`/`xargs`/`gawk`/`sha1sum` calls are
   rewritten to Nix store paths, so neither macOS's BSD tools nor the launchd
   daemon's PATH matter. Cards are `:fc:` headings anywhere under `~/notes`.
+- org-roam indexes all of `~/notes` (dailies in `~/notes/daily`). Its
+  SQLite database stays in the Emacs directory on each machine and is not
+  synced: Syncthing would corrupt it or make conflict copies. Each machine
+  builds its own from the synced files. `.stversions` is excluded, because
+  its old copies would repeat the notes' IDs.
 
 ### Environment
 - Editor: nvim (neovim)

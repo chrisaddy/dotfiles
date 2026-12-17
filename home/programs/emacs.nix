@@ -84,6 +84,7 @@ in
       epkgs.nov
       (orgFc epkgs)
       epkgs.org-remark
+      epkgs.org-roam
       epkgs.pdf-tools
       epkgs.perspective
       epkgs.projectile
@@ -194,6 +195,29 @@ in
       (add-hook 'org-fc-review-flip-mode-hook #'evil-normalize-keymaps)
       (add-hook 'org-fc-review-rate-mode-hook #'evil-normalize-keymaps)
       (evil-set-initial-state 'org-fc-dashboard-mode 'emacs))
+
+    ;;; Zettelkasten: org-roam over all of ~/notes.
+    ;; Any Org file or heading with an :ID: is a node, so an existing note
+    ;; joins by getting an ID (org-id-get-create). New nodes land at the top
+    ;; of ~/notes, dailies in ~/notes/daily. The SQLite database is only an
+    ;; index of the files: it stays local and is never synced, because
+    ;; Syncthing copying a live database between machines corrupts it or
+    ;; forks it into conflict copies. Each machine builds its own from the
+    ;; synced files.
+    (setq org-roam-directory org-directory
+          org-roam-db-location (locate-user-emacs-file "org-roam.db")
+          org-roam-dailies-directory "daily/"
+          ;; .stversions holds Syncthing's old copies, whose IDs would
+          ;; duplicate the live notes; data/ is org-attach's (the default).
+          org-roam-file-exclude-regexp '("data/" "\\.stversions/"))
+    (with-eval-after-load 'org-roam
+      ;; Updates the database on every save in this Emacs.
+      (org-roam-db-autosync-mode 1)
+      ;; Notes saved on another machine arrive while the daemon runs, and
+      ;; autosync does not see them. Re-index (only changed files are
+      ;; re-read) before every node prompt, so find and insert offer them.
+      (advice-add 'org-roam-node-read :before
+                  (lambda (&rest _) (org-roam-db-sync))))
 
     ;;; Reading: PDFs (pdf-tools) and EPUBs (nov).
     ;; A PDF page is drawn as an image, so it needs a graphical frame
@@ -588,6 +612,13 @@ in
       "o"   '(:ignore t :which-key "org")
       "oa"  '(org-agenda :which-key "org agenda")
       "oc"  '(org-capture :which-key "org capture")
+      "on"  '(:ignore t :which-key "roam notes")
+      "onb" '(org-roam-buffer-toggle :which-key "backlinks")
+      "onc" '(org-roam-capture :which-key "capture to node")
+      "onf" '(org-roam-node-find :which-key "find or create node")
+      "oni" '(org-roam-node-insert :which-key "insert link")
+      "onI" '(org-id-get-create :which-key "make heading a node")
+      "ont" '(org-roam-dailies-goto-today :which-key "today's daily")
       "of"  '(:ignore t :which-key "flashcards")
       "ofb" '(org-fc-type-double-init :which-key "new two-way card")
       "ofc" '(org-fc-type-cloze-init :which-key "new cloze card")
