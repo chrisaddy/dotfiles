@@ -1,4 +1,5 @@
 args@{
+  config,
   pkgs,
   lib,
   ...
@@ -18,7 +19,7 @@ in
       spacing = 6;
       modules-left = [ "custom/host" "ext/workspaces" ];
       modules-center = [ "clock" ];
-      modules-right = [ "cpu" "memory" "network" "wireplumber" "battery" ];
+      modules-right = [ "custom/music" "cpu" "memory" "network" "wireplumber" "battery" ];
 
       "custom/host" = {
         format = "  ${args.osConfig.networking.hostName}";
@@ -32,6 +33,19 @@ in
       clock = {
         format = "  {:%a  %d %b    ·    %H:%M}";
         tooltip-format = "<tt>{calendar}</tt>";
+      };
+      # The current empv track, from Emacs. Emacs sends signal 8 when the
+      # track or the player state changes. No output hides the module.
+      "custom/music" = {
+        exec = toString (pkgs.writeShellScript "waybar-music" ''
+          ${config.programs.emacs.finalPackage}/bin/emacsclient \
+            -e '(string-trim (or (my/empv-mode-line) ""))' 2>/dev/null \
+            | ${pkgs.jq}/bin/jq -r . 2>/dev/null
+        '');
+        interval = "once";
+        signal = 8;
+        max-length = 50;
+        tooltip = false;
       };
       cpu = {
         format = "  {usage}%";
@@ -70,7 +84,7 @@ in
       window#waybar label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
       .modules-left { margin-left: 12px; }
       .modules-right { margin-right: 12px; }
-      #custom-host, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
+      #custom-host, #custom-music, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
         margin: 5px 0;
         padding: 0 12px;
         background: rgba(36, 40, 59, 0.76);
@@ -94,6 +108,7 @@ in
         color: #151521;
       }
       #clock { color: #c0caf5; padding: 0 18px; }
+      #custom-music { color: #9ece6a; }
       #cpu { color: #ff9e64; }
       #memory { color: #bb9af7; }
       #network { color: #7dcfff; }

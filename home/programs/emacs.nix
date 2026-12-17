@@ -3,9 +3,13 @@
   pkgs,
   lib,
   gui,
+  osConfig ? { },
   ...
 }:
 let
+  # On an EWM host, Waybar shows the current track; elsewhere the mode line.
+  ewm = osConfig.programs.ewm.enable or false;
+
   # Runs only debugpy's adapter. The program itself runs under the project's
   # interpreter (dape's `:python`), which therefore needs no debugpy of its
   # own; this interpreter is not put on PATH.
@@ -576,7 +580,7 @@ in
       "fd"  '(dirvish :which-key "file manager")
       "ft"  '(dirvish-side :which-key "file tree")
       "m"   '(:ignore t :which-key "music")
-      "mp"  '(empv-play :which-key "play music")
+      "mp"  '(empv-play-audio :which-key "play music")
       "my"  '(empv-youtube :which-key "play youtube")
       "p"   '(:keymap projectile-command-map :package projectile :which-key "projects")
       "o"   '(:ignore t :which-key "org")
@@ -968,6 +972,16 @@ in
         "https://xkcd.com/atom.xml"
         "https://jack-clark.net/feed/"
         "https://simonwillison.net/atom/everything/"
+        "https://www.nasa.gov/rss/dyn/lg_image_of_the_day.rss"
+        "https://api.quantamagazine.org/feed/"
+        "https://www.microsoft.com/en-us/research/feed/"
+        "https://www.youtube.com/feeds/videos.xml?channel_id=UCoxcjq-8xIDTYp3uz647V5A"
+        "https://www.jeremykun.com/feed/"
+        "http://www.math.columbia.edu/~woit/wordpress/?feed=rss2"
+        "http://blog.cleancoder.com/atom.xml"
+        "http://www.aaronsw.com/2002/feeds/pgessays.rss"
+        "https://medium.com/feed/netflix-techblog"
+        "https://www.joelonsoftware.com/feed/"
         "https://latent.space/feed"
         "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/refs/heads/main/feeds/tldr-ai.xml"
         "https://raw.githubusercontent.com/alan-turing-institute/ai-rss-feeds/refs/heads/main/feeds/the-batch.xml"
@@ -991,7 +1005,22 @@ in
         "https://www.youtube.com/feeds/videos.xml?channel_id=UCYwLV1gDwzGbg7jXQ52bVnQ"))
 
     (setq empv-base-directory "~/Music")
-  '';
+    ;; The current track, for the mode line or for Waybar.
+    (defun my/empv-mode-line ()
+      (when (and (bound-and-true-p empv-media-title)
+                 (memq (bound-and-true-p empv-player-state) '(playing caching paused)))
+        (format " %s %s " (if (eq empv-player-state 'paused) "||" "♪") empv-media-title)))
+    ${if ewm then ''
+    ;; Signal 8 makes Waybar run its custom/music module again.
+    (defun my/empv-update-bar (_)
+      (call-process "${pkgs.procps}/bin/pkill" nil 0 nil "-RTMIN+8" "waybar"))
+    (add-hook 'empv-media-title-changed-hook #'my/empv-update-bar)
+    (add-hook 'empv-player-state-changed-hook #'my/empv-update-bar)
+    '' else ''
+    (add-to-list 'global-mode-string '(:eval (my/empv-mode-line)) t)
+    (add-hook 'empv-media-title-changed-hook (lambda (_) (force-mode-line-update t)))
+    (add-hook 'empv-player-state-changed-hook (lambda (_) (force-mode-line-update t)))
+    ''}  '';
   };
 
   # nerd-icons draws with this font in graphical frames; terminal frames use
