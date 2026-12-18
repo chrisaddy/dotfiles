@@ -26,6 +26,7 @@
     ghc
     cabal-install
     haskell-language-server
+    roc # also its language server: `roc experimental-lsp`
     # marksman
     markdown-oxide
     yaml-language-server # :lang yaml

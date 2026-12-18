@@ -15,6 +15,18 @@ let
   # interpreter (dape's `:python`), which therefore needs no debugpy of its
   # own; this interpreter is not put on PATH.
   debugpyPython = pkgs.python3.withPackages (ps: [ ps.debugpy ]);
+  # nixpkgs has no Roc grammar. roc-ts-mode would otherwise compile this
+  # repo into ~/.emacs.d at first use.
+  rocGrammar = pkgs.tree-sitter.buildGrammar {
+    language = "roc";
+    version = "0-unstable-dbff3e8";
+    src = pkgs.fetchFromGitHub {
+      owner = "faldor20";
+      repo = "tree-sitter-roc";
+      rev = "dbff3e8d78c7c2defd727188466fc91d4ee61ca8";
+      hash = "sha256-QKH2vCKsMoJ389sPXB6afrV+h6izqmYstRAFpzlWVR4=";
+    };
+  };
 
   # Headless VMs have no Nushell.
   vtermShell = if config.programs.nushell.enable then "nu" else "zsh";
@@ -105,7 +117,9 @@ in
         g.tree-sitter-python
         g.tree-sitter-rust
         g.tree-sitter-toml
+        rocGrammar
       ]))
+      epkgs.roc-ts-mode
     ];
   extraConfig = ''
     ;; Lisp commands (org-fc, projectile, compile) need a POSIX shell.
@@ -767,6 +781,9 @@ in
       (interactive)
       (cond ((derived-mode-p 'bend-mode) (my/bend-format-buffer))
             ((bound-and-true-p lsp-mode) (lsp-format-buffer))
+            ((and (eglot-managed-p)
+                  (eglot-server-capable :documentFormattingProvider))
+             (eglot-format-buffer))
             (t (indent-region (point-min) (point-max)))))
 
     ;; Rust: rust-analyzer, clippy on save, rustfmt on save.
@@ -892,6 +909,31 @@ in
                   lsp-semantic-tokens-enable t))
     (add-to-list 'auto-mode-alist '("\\.bend\\'" . bend-mode))
     (add-hook 'bend-mode-hook #'lsp-deferred)
+
+    ;; Roc: roc-ts-mode and Eglot, as roc-lang.org/editors says. The
+    ;; grammar comes from Nix (rocGrammar). Emacs 31 runs Eglot's Flymake
+    ;; backend only in `trusted-content' unless it is marked safe.
+    (put 'eglot-flymake-backend 'flymake-always-safe t)
+    (with-eval-after-load 'eglot
+      (add-to-list 'eglot-server-programs
+                   '(roc-ts-mode . ("roc" "experimental-lsp"))))
+    (add-hook 'roc-ts-mode-hook #'eglot-ensure)
+    ;; The SPC c keys name lsp-mode commands; in an Eglot buffer, remap
+    ;; them to Eglot's. (A buffer-local leader map loses to 'override.)
+    (with-eval-after-load 'eglot
+      (dolist (pair '((lsp-execute-code-action . eglot-code-actions)
+                      (lsp-describe-thing-at-point . eldoc-doc-buffer)
+                      (lsp-find-implementation . eglot-find-implementation)
+                      (lsp-workspace-restart . eglot-reconnect)
+                      (lsp-organize-imports . eglot-code-action-organize-imports)
+                      (lsp-rename . eglot-rename)
+                      (lsp-find-references . xref-find-references)
+                      (lsp-find-type-definition . eglot-find-typeDefinition)))
+        (define-key eglot-mode-map (vector 'remap (car pair)) (cdr pair))))
+    (defun my/eglot-buffer-setup ()
+      "K shows the server's documentation for the thing at point."
+      (setq-local evil-lookup-func #'eldoc-doc-buffer))
+    (add-hook 'eglot-managed-mode-hook #'my/eglot-buffer-setup)
 
     (defun my/bend-format-buffer ()
       "Format the buffer with `bolt format'.
