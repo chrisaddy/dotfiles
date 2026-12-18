@@ -9,6 +9,7 @@ in
 {
   imports = [
     ../programs/aerospace.nix
+    ../programs/foot.nix
     ../programs/hyprland.nix
     ../programs/niri.nix
     ../programs/sketchybar.nix
@@ -19,7 +20,6 @@ in
     with pkgs;
     [
     ]
-    ++ lib.optional isLinux foot
     ++ lib.optional (isLinux && !systemFirefox) firefox;
 
   home.sessionVariables = lib.mkIf isLinux {

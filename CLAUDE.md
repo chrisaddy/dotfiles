@@ -126,6 +126,7 @@ home/
   programs/
     aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
+    foot.nix           # foot terminal (Linux, gui only; transparent background)
     ghostty.nix        # Ghostty terminal (gui only)
     helix.nix          # Helix editor
     hyprland.nix       # Hyprland (NixOS hosts with desktops.nix; Lua config)

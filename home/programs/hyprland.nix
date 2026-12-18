@@ -65,7 +65,7 @@ in
         float = true,
       })
 
-      hl.bind("ALT + Return", run("ghostty"))
+      hl.bind("ALT + Return", run("foot"))
       -- Apps picked in fuzzel also get their own UWSM scope.
       hl.bind("ALT + SPACE", run("fuzzel --launch-prefix='uwsm app --'"))
       hl.bind("ALT + B", run("firefox"))
