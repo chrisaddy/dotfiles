@@ -25,7 +25,13 @@
     # picks it when a project uses the same version.
     ghc
     cabal-install
+    # On NixOS stack turns on its Nix integration by itself, because its
+    # downloaded GHC binaries do not run there.
+    stack
     haskell-language-server
+    haskellPackages.hlint # lint CLI; HLS also shows hlint hints
+    haskellPackages.fourmolu # formatter CLI
+    haskellPackages.ghcid # fast reload loop: `ghcid -c "stack ghci"`
     roc # also its language server: `roc experimental-lsp`
     # marksman
     markdown-oxide
