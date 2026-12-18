@@ -67,7 +67,7 @@ in
 
       hl.bind("ALT + Return", run("ghostty"))
       -- Apps picked in fuzzel also get their own UWSM scope.
-      hl.bind("ALT + O", run("fuzzel --launch-prefix='uwsm app --'"))
+      hl.bind("ALT + SPACE", run("fuzzel --launch-prefix='uwsm app --'"))
       hl.bind("ALT + B", run("firefox"))
       hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("swaylock"))
       hl.bind("ALT + Q", hl.dsp.window.close())
@@ -87,10 +87,12 @@ in
         hl.bind("SUPER + " .. key, hl.dsp.focus({ direction = dir }))
       end
       hl.bind("ALT + H", hl.dsp.focus({ direction = "left" }))
+      hl.bind("ALT + J", hl.dsp.focus({ direction = "down" }))
+      hl.bind("ALT + K", hl.dsp.focus({ direction = "up" }))
       hl.bind("ALT + L", hl.dsp.focus({ direction = "right" }))
 
-      hl.bind("ALT + J", hl.dsp.focus({ workspace = "e+1" }))
-      hl.bind("ALT + K", hl.dsp.focus({ workspace = "e-1" }))
+      hl.bind("ALT + SHIFT + J", hl.dsp.focus({ workspace = "e-1" }))
+      hl.bind("ALT + SHIFT + L", hl.dsp.focus({ workspace = "e+1" }))
       hl.bind("SUPER + H", hl.dsp.focus({ workspace = "e-1" }))
       hl.bind("SUPER + L", hl.dsp.focus({ workspace = "e+1" }))
       hl.bind("SUPER + SHIFT + J", hl.dsp.window.move({ workspace = "e+1" }))

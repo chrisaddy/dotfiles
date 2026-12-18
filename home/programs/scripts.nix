@@ -98,6 +98,17 @@ let
           fi
         fi
       fi
+      # Hyprland's config is a plain xdg file, so a running session keeps the
+      # old one until told to reload. Find live sessions by their sockets
+      # rather than HYPRLAND_INSTANCE_SIGNATURE, which is unset over SSH. A
+      # stale socket from a dead session only makes hyprctl fail, harmlessly.
+      for sock in "''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket.sock; do
+        [ -S "$sock" ] && command -v hyprctl >/dev/null 2>&1 || continue
+        sig=''${sock%/.socket.sock}
+        sig=''${sig##*/}
+        echo "==> Reloading Hyprland ($sig)"
+        HYPRLAND_INSTANCE_SIGNATURE=$sig timeout 10 hyprctl reload || true
+      done
       # The nix-daemon worker of each open `devenv shell` holds a shared lock
       # on /nix/var/nix/gc.lock for the life of the shell. `nix store gc`
       # needs it exclusively and waits with no timeout, so a devenv shell
