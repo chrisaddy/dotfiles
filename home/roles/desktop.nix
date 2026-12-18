@@ -19,6 +19,7 @@ in
     with pkgs;
     [
     ]
+    ++ lib.optional isLinux foot
     ++ lib.optional (isLinux && !systemFirefox) firefox;
 
   home.sessionVariables = lib.mkIf isLinux {
