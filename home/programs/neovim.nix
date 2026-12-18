@@ -599,7 +599,15 @@ let
           };
           docker_compose_language_service.enable = true;
           dockerls.enable = true;
-          ghcide.enable = true;
+          # The wrapper and ghc come from the workstation profile, as for
+          # Emacs: the wrapper picks the HLS build for the project's GHC.
+          # lsp-format formats on save through HLS, with fourmolu.
+          hls = {
+            enable = true;
+            package = null;
+            installGhc = false;
+            settings.haskell.formattingProvider = "fourmolu";
+          };
           # Needs `go` on PATH at runtime; it comes from the user profile, not
           # from this module. lsp-format formats Go on save through it (gofmt).
           gopls = {
@@ -646,6 +654,7 @@ let
           gomod
           gosum
           gowork
+          haskell
           json
           lua
           make
