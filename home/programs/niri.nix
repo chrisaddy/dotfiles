@@ -25,7 +25,8 @@ in
           }
 
           touchpad {
-              tap
+              // No `tap`: libinput 1.33's tap code aborts the compositor
+              // (assertion tp->tap.nfingers_down <= tp->nfingers_down) on edge palms.
               natural-scroll
           }
 

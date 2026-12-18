@@ -40,7 +40,9 @@ in
         input = {
           kb_options = "caps:swapescape,compose:ralt",
           numlock_by_default = true,
-          touchpad = { natural_scroll = true },
+          -- Tap-to-click off: libinput 1.33's tap code aborts the compositor
+          -- (assertion tp->tap.nfingers_down <= tp->nfingers_down) on edge palms.
+          touchpad = { natural_scroll = true, tap_to_click = false },
         },
         general = {
           gaps_in = 8,
