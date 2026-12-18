@@ -31,12 +31,12 @@ let
   # it is held for the full 200 ms, so fast overlapping taps type both letters.
   homeRow = {
     a = "lsft";
-    s = "lalt";
+    s = "lmet";
     d = "lctl";
-    f = "lmet";
-    j = "rmet";
+    f = "lalt";
+    j = "ralt";
     k = "rctl";
-    l = "ralt";
+    l = "rmet";
     ";" = "rsft";
   };
   # Caps Lock and Escape change places.

@@ -50,6 +50,8 @@ in
           rounding = 10,
           shadow = { enabled = true, range = 30, color = 0x77000000 },
         },
+        -- Windows and workspaces change at once, with no animations.
+        animations = { enabled = false },
         dwindle = { preserve_split = true },
         misc = {
           force_default_wallpaper = 0,

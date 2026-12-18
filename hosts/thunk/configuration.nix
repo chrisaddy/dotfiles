@@ -42,12 +42,12 @@ in
     enable = true;
     keyboards.default.settings.main = lib.mapAttrs (key: modifier: "overloadt(${modifier}, ${key}, 200)") {
       a = "shift";
-      s = "alt";
+      s = "meta";
       d = "control";
-      f = "meta";
-      j = "meta";
+      f = "alt";
+      j = "alt";
       k = "control";
-      l = "alt";
+      l = "meta";
       semicolon = "shift";
     };
   };
