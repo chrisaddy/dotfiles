@@ -127,6 +127,9 @@ in
     vim
     curl
     ghostty
+    qbittorrent
+    # Uses NetworkManager (enabled above) and gnome-keyring for its login.
+    proton-vpn
   ];
 
   programs.firefox.enable = true;
