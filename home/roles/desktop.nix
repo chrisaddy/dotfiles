@@ -12,6 +12,7 @@ in
     ../programs/foot.nix
     ../programs/hyprland.nix
     ../programs/niri.nix
+    ../programs/rofi.nix
     ../programs/sketchybar.nix
     ../programs/waybar.nix
   ];

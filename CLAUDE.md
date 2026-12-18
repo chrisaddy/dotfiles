@@ -134,6 +134,7 @@ home/
     neovim.nix         # Neovim via nixvim
     niri.nix           # Niri compositor (Linux, gui only)
     nushell.nix        # Nushell (login shell; workstation role)
+    rofi.nix           # rofi theme (Linux, gui only; matches waybar)
     scripts.nix        # `upd`, `exevm`, `swagger` binaries
     starship.nix       # Starship prompt
     tmux.nix           # Tmux (prefix C-a; fzf sessions on prefix+Space, tmux-fzf menu on prefix+F)

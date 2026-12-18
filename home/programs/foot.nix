@@ -8,8 +8,10 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     # Since foot 1.25 the palette lives in colors-dark / colors-light; the old
     # [colors] section is a deprecated alias. alpha is the background only:
     # text stays opaque.
+    [main]
+    font=monospace:size=20
+
     [colors-dark]
     alpha=0.85
-    font=monospace:size=20
   '';
 }
