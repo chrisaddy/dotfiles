@@ -10,5 +10,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     # text stays opaque.
     [colors-dark]
     alpha=0.85
+    font-size=20
   '';
 }
