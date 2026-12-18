@@ -109,6 +109,15 @@ in
     openFirewall = true;
   };
 
+  # Mullvad VPN: the daemon plus the desktop app. The module also turns on
+  # systemd-resolved, which Mullvad uses to set its DNS servers. While
+  # connected, Mullvad's firewall can cut off the tailnet (and with it SSH):
+  # test from the keyboard first.
+  services.mullvad-vpn = {
+    enable = true;
+    gui.enable = true;
+  };
+
   # On by default; spelled out because SSH (services.openssh.openFirewall),
   # Tailscale's UDP port and Syncthing's ports are meant to be the only
   # openings.

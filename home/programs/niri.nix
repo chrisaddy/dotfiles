@@ -121,7 +121,7 @@ in
           Alt+Shift+Slash { show-hotkey-overlay; }
 
           Alt+Return hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
-          Alt+O hotkey-overlay-title="Open an Application: fuzzel" { spawn "fuzzel"; }
+          Alt+O hotkey-overlay-title="Open an Application: rofi" { spawn "rofi" "-show" "drun"; }
           Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
           Alt+B hotkey-overlay-title="Open Browser: Firefox" { spawn "firefox"; }
 

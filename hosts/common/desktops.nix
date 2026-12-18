@@ -41,7 +41,7 @@ in
     # Launcher, locker, screenshots and media keys for the niri and Hyprland
     # binds; EWM uses wl-clipboard, brightnessctl and xwayland-satellite.
     environment.systemPackages = with pkgs; [
-      fuzzel
+      rofi
       swaylock
       playerctl
       grim
