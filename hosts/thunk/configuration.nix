@@ -20,14 +20,89 @@ in
   imports = [
     ./hardware-configuration.nix
     ../common/desktops.nix
+    ../common/performance.nix
+    ../common/io-client.nix
     ewm.nixosModules.default
   ];
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+  # No boot menu wait (it cost 3.5 s). Hold Space while the machine starts
+  # to get the menu, e.g. to boot an older generation.
+  boot.loader.timeout = 0;
+
+  # ── Boot and activation ──────────────────────────────────────────────────
+  # The initrd is systemd-based (the only kind now), which /etc as an
+  # overlay needs.
+  boot.initrd.compressor = "zstd";
+  # /etc as an overlay, and userborn for users and groups, in place of the
+  # Perl scripts that rewrote both on every activation. Passwords set with
+  # `passwd` are kept: users.mutableUsers stays on.
+  system.etc.overlay.enable = true;
+  services.userborn.enable = true;
+
+  # Desktop-latency kernel, with sched_ext. scx_lavd is a scheduler built for
+  # interactive use that also saves power when the machine is lightly
+  # loaded. `scxctl` switches schedulers or modes at runtime; stopping
+  # scx-loader falls back to the kernel's own scheduler.
+  boot.kernelPackages = pkgs.linuxPackages_zen;
+  services.scx-loader = {
+    enable = true;
+    config.default_sched = "scx_lavd";
+  };
+
+  boot.kernelParams = [
+    # Framebuffer compression on the UHD 620: less memory traffic per frame.
+    "i915.enable_fbc=1"
+    # Lets the kernel batch timer work onto CPUs that are already awake.
+    "workqueue.power_efficient=1"
+  ];
+
+  fileSystems."/".options = [ "noatime" ];
+
+  # /tmp in RAM. Nix builds keep using the disk, so a big build cannot fill
+  # memory.
+  boot.tmp.useTmpfs = true;
+  systemd.services.nix-daemon.environment.TMPDIR = "/var/tmp";
+
+  # ── Power ────────────────────────────────────────────────────────────────
+  # TLP for the whole machine: CPU energy policy, PCIe and USB runtime power,
+  # Wi-Fi power saving and the ThinkPad charge thresholds. It replaces
+  # power-profiles-daemon, which must stay off.
+  services.power-profiles-daemon.enable = false;
+  services.tlp = {
+    enable = true;
+    settings = {
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+      PLATFORM_PROFILE_ON_AC = "balanced";
+      PLATFORM_PROFILE_ON_BAT = "low-power";
+      RUNTIME_PM_ON_BAT = "auto";
+      # Charging stops at 80% and starts again below 75%, which slows the
+      # battery's wear. `sudo tlp fullcharge` charges to 100% once. The
+      # T480 names the internal battery BAT0 and the removable one BAT1.
+      START_CHARGE_THRESH_BAT0 = 75;
+      STOP_CHARGE_THRESH_BAT0 = 80;
+      START_CHARGE_THRESH_BAT1 = 75;
+      STOP_CHARGE_THRESH_BAT1 = 80;
+    };
+  };
+  # Keeps the CPU out of thermal throttling by managing it earlier and more
+  # gently than the firmware does.
+  services.thermald.enable = true;
+  # Battery state for Waybar and WirePlumber (which logged its absence).
+  services.upower.enable = true;
+
+  # Hardware video decoding (VA-API) on the UHD 620, for Firefox and mpv:
+  # a video played on the GPU's decoder uses a fraction of the power.
+  hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+  environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
 
   networking.hostName = "thunk";
   networking.networkmanager.enable = true;
+  # Boot waited 5.5 s for a network connection that nothing here needs at
+  # boot: Tailscale and Syncthing connect whenever the network comes up.
+  systemd.services.NetworkManager-wait-online.enable = false;
 
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
@@ -141,7 +216,11 @@ in
     proton-vpn
   ];
 
-  programs.firefox.enable = true;
+  programs.firefox = {
+    enable = true;
+    # Decode video on the GPU through VA-API (intel-media-driver, above).
+    preferences."media.ffmpeg.vaapi.enabled" = true;
+  };
 
   # ── Desktop: EWM ──────────────────────────────────────────────────────────
   # The module also turns on services.graphical-desktop (Mesa, fonts,
@@ -348,7 +427,7 @@ in
             (when (display-graphic-p frame)
               (modify-frame-parameters
                frame '((internal-border-width . 12) (right-divider-width . 12)
-                       (bottom-divider-width . 12) (alpha-background . 88)))
+                       (bottom-divider-width . 12)))
               (my/ewm-trim-frame frame)))
 
           (defun my/ewm-update-trim ()

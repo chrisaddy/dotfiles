@@ -54,9 +54,12 @@ in
           },
           layout = "dwindle",
         },
+        -- No blur or shadows: each costs GPU time on every frame, and so
+        -- battery on the laptop's integrated graphics.
         decoration = {
           rounding = 10,
-          shadow = { enabled = true, range = 30, color = 0x77000000 },
+          blur = { enabled = false },
+          shadow = { enabled = false },
         },
         -- Windows and workspaces change at once, with no animations.
         animations = { enabled = false },
@@ -84,6 +87,11 @@ in
       hl.bind("ALT + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
       hl.bind("SUPER + V", hl.dsp.window.float())
       hl.bind("SUPER + W", hl.dsp.group.toggle())
+      -- Hyprland has no minimize, so a special workspace holds hidden
+      -- windows. Alt+Shift+S hides the focused one (e.g. Mullvad VPN);
+      -- Alt+S shows or hides them all over the current workspace.
+      hl.bind("ALT + S", hl.dsp.workspace.toggle_special("hidden"))
+      hl.bind("ALT + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden", follow = false }))
       hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
       hl.bind("ALT + SHIFT + P", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
 
@@ -109,6 +117,8 @@ in
       for i = 1, 9 do
         hl.bind("SUPER + " .. i, hl.dsp.focus({ workspace = i }))
         hl.bind("SUPER + CTRL + " .. i, hl.dsp.window.move({ workspace = i }))
+        -- Send the window there and stay on the current workspace.
+        hl.bind("ALT + SHIFT + " .. i, hl.dsp.window.move({ workspace = i, follow = false }))
       end
 
       local grow = { repeating = true }

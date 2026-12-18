@@ -55,6 +55,17 @@ let
     # that CLI directly, so the packaged one is redundant.
     dependencies.claude-code.enable = false;
 
+    # Startup took 270 ms, a third of it loading obsidian, octo, fzf-lua and
+    # fidget before they were used. They now load on first use (lazyLoad
+    # below, through lz-n); lzn-auto-require also loads one when other code
+    # `require`s it. vim.loader caches compiled Lua between starts, and the
+    # config and plugins are byte-compiled at build time.
+    luaLoader.enable = true;
+    performance.byteCompileLua = {
+      enable = true;
+      plugins = true;
+    };
+
     clipboard = {
       register = "unnamedplus";
     };
@@ -540,15 +551,27 @@ let
       };
       dap-ui.enable = true;
       dap-virtual-text.enable = true;
-      fidget.enable = true;
+      fidget = {
+        enable = true;
+        lazyLoad.settings.event = "LspAttach";
+      };
       # flash.enable = true;
-      fzf-lua.enable = true;
+      fzf-lua = {
+        enable = true;
+        lazyLoad.settings.cmd = "FzfLua";
+      };
       gitsigns.enable = true;
       harpoon.enable = true;
       lualine.enable = true;
       neogit.enable = true;
+      lz-n.enable = true;
+      lzn-auto-require.enable = true;
       obsidian = {
         enable = true;
+        lazyLoad.settings = {
+          ft = "markdown";
+          cmd = "Obsidian";
+        };
         settings = {
           # Only the new `:Obsidian <subcommand>` form. With the default
           # (true), obsidian.nvim 3.x shows a deprecation warning at startup.
@@ -573,7 +596,10 @@ let
           ];
         };
       };
-      octo.enable = true;
+      octo = {
+        enable = true;
+        lazyLoad.settings.cmd = "Octo";
+      };
       oil.enable = true;
       lazygit = {
         enable = true;

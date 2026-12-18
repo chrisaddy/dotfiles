@@ -154,7 +154,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | Role | Contents | Machines |
 |---|---|---|
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
-| `dev` | Neovim, Emacs, languages, claude-code, rtk, mise, devenv | exe.dev VMs and up |
+| `dev` | Neovim, Emacs, languages, claude-code, rtk, devenv (mise on WSL only) | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
 

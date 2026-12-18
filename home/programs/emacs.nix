@@ -77,6 +77,7 @@ in
       epkgs.elfeed
       epkgs.empv
       epkgs.envrc
+      epkgs.gcmh
       epkgs.general
       epkgs.haskell-mode
       epkgs.ivy
@@ -713,10 +714,17 @@ in
     ;; swap in its own toolchain: rust-analyzer, basedpyright and ruff,
     ;; clangd, haskell-language-server-wrapper, bolt.
 
-    ;; LSP traffic is bulky JSON; the defaults make Emacs read it in small
-    ;; chunks and collect garbage constantly.
-    (setq read-process-output-max (* 1024 1024)
-          gc-cons-threshold (* 64 1024 1024))
+    ;; LSP traffic is bulky JSON; the default makes Emacs read it in small
+    ;; chunks.
+    (setq read-process-output-max (* 1024 1024))
+    ;; early-init.el turns GC off for startup. gcmh takes over from there:
+    ;; a high threshold while you work, and a collection once Emacs is idle,
+    ;; so pauses land when nothing is happening. The cap bounds a pause in
+    ;; the rare case a collection runs mid-work; under EWM a GC pause
+    ;; freezes the whole desktop.
+    (setq gcmh-high-cons-threshold (* 128 1024 1024)
+          gcmh-idle-delay 'auto)
+    (add-hook 'emacs-startup-hook #'gcmh-mode)
 
     (setopt treesit-enabled-modes '(c-ts-mode python-ts-mode rust-ts-mode toml-ts-mode)
             treesit-auto-install-grammar 'never)
@@ -1097,6 +1105,21 @@ in
     (add-hook 'empv-player-state-changed-hook (lambda (_) (force-mode-line-update t)))
     ''}  '';
   };
+
+  # Read before the package system and default.el. Garbage collection ran
+  # about 50 times during startup and took half of its 1.3 s; it is off
+  # until gcmh-mode starts in emacs-startup-hook (see the IDE section).
+  # The frame parameters keep the first frame from being drawn with bars
+  # that default.el then removes.
+  home.file.".emacs.d/early-init.el".text = ''
+    ;;; early-init.el --- from home/programs/emacs.nix  -*- lexical-binding: t -*-
+    (setq gc-cons-threshold most-positive-fixnum
+          gc-cons-percentage 0.6)
+    (push '(menu-bar-lines . 0) default-frame-alist)
+    (push '(tool-bar-lines . 0) default-frame-alist)
+    (push '(vertical-scroll-bars) default-frame-alist)
+    (setq frame-inhibit-implied-resize t)
+  '';
 
   # nerd-icons draws with this font in graphical frames; terminal frames use
   # the terminal's own.

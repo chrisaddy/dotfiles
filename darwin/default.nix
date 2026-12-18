@@ -20,6 +20,11 @@
     "/opt/homebrew/bin/zsh"
   ];
 
+  # Home Manager runs compinit with a cached dump (home/programs/zsh.nix);
+  # nix-darwin's /etc/zshrc ran it a second time, with the slow security
+  # check, on every shell start.
+  programs.zsh.enableGlobalCompInit = false;
+
   # Recommended by AeroSpace (https://nikitabobko.github.io/AeroSpace/guide):
   # one Space across all displays keeps windows from getting stranded on
   # another monitor's Space (needs a log out), and grouping windows by app

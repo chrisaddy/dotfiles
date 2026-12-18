@@ -29,8 +29,12 @@ let
   # nixpkgs builds llama.cpp without the RPC backend by default.
   llamaCppRpc = pkgs.llama-cpp.override { rpcSupport = true; };
   fqdn = peer: "${peer}.${tailnet}";
+  builders = import ./builders.nix;
+  cacheKeyFile = "/var/lib/secrets/harmonia.secret";
 in
 {
+  imports = [ ../common/performance.nix ];
+
   options.io = {
     peers = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -141,7 +145,8 @@ in
           ollamaPort
           rpcPort
         ]
-        ++ lib.optional cfg.head 80;
+        ++ lib.optional cfg.head 80
+        ++ lib.optional cfg.head builders.cache.port;
       };
 
       environment.systemPackages = with pkgs; [
@@ -192,7 +197,37 @@ in
       home-manager.useUserPackages = true;
     }
 
+    {
+      # Remote builds from the other NixOS machines (hosts/common/io-client.nix)
+      # log in as nix-ssh, which can only talk to the Nix daemon. It must be
+      # trusted to build the derivations it is sent, so only the root keys
+      # in builders.nix get in.
+      nix.sshServe = {
+        enable = true;
+        protocol = "ssh-ng";
+        write = true;
+        trusted = true;
+        keys = builders.clientKeys;
+      };
+
+      # The peers fetch what the head already built, once its cache has a key.
+      nix.settings = lib.mkIf (builders.cache.publicKey != null && host != builders.cache.host) {
+        extra-substituters = [ "http://${fqdn builders.cache.host}:${toString builders.cache.port}" ];
+        extra-trusted-public-keys = [ builders.cache.publicKey ];
+      };
+    }
+
     (lib.mkIf cfg.head {
+      # Binary cache of the head's store, signed with the key in builders.nix.
+      # Socket and service stay off until the key file exists.
+      services.harmonia.cache = {
+        enable = true;
+        signKeyPaths = [ cacheKeyFile ];
+        settings.bind = "[::]:${toString builders.cache.port}";
+      };
+      systemd.sockets.harmonia.unitConfig.ConditionPathExists = cacheKeyFile;
+      systemd.services.harmonia.unitConfig.ConditionPathExists = cacheKeyFile;
+
       services.nginx = {
         enable = true;
         recommendedProxySettings = true;

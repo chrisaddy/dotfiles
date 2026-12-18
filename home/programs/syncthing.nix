@@ -55,6 +55,11 @@ in
       folders.notes = {
         path = "${config.home.homeDirectory}/notes";
         devices = lib.attrNames known;
+        # The file watcher (on by default) catches changes as they happen, so
+        # the full rescan, a walk of every file, runs once a day instead of
+        # every hour.
+        fsWatcherEnabled = true;
+        rescanIntervalS = 86400;
         # Keeps old copies of changed and deleted files in .stversions:
         # one per hour for a day, one per day for a month, then one a week
         # up to maxAge.
