@@ -103,7 +103,9 @@ let
       # rather than HYPRLAND_INSTANCE_SIGNATURE, which is unset over SSH. A
       # stale socket from a dead session only makes hyprctl fail, harmlessly.
       for sock in "''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket.sock; do
-        [ -S "$sock" ] && command -v hyprctl >/dev/null 2>&1 || continue
+        if ! [ -S "$sock" ] || ! command -v hyprctl >/dev/null 2>&1; then
+          continue
+        fi
         sig=''${sock%/.socket.sock}
         sig=''${sig##*/}
         echo "==> Reloading Hyprland ($sig)"
