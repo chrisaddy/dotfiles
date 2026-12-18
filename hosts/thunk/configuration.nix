@@ -19,6 +19,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ../common/desktops.nix
     ewm.nixosModules.default
   ];
 
@@ -125,12 +126,6 @@ in
     git
     vim
     curl
-    # EWM's clipboard bridge between Emacs and Wayland surfaces.
-    wl-clipboard
-    # EWM's brightness keys run it; volume keys use wpctl from PipeWire.
-    brightnessctl
-    # EWM spawns it when the first X11 client connects.
-    xwayland-satellite
     ghostty
   ];
 
@@ -169,24 +164,13 @@ in
     emacsPackage = hmEmacs.finalPackage;
   };
 
-  systemd.user.services.ewm-wallpaper = {
-    description = "EWM wallpaper";
-    wantedBy = [ "graphical-session.target" ];
-    partOf = [ "graphical-session.target" ];
-    after = [ "ewm.service" ];
-    serviceConfig.ExecStart = "${pkgs.swaybg}/bin/swaybg -m fill -i ${../../bg/a_motorcycle_parked_outside_a_restaurant.jpg}";
-  };
-
-  # greetd asks for the password on tty1 and starts the EWM session.
-  services.greetd = {
-    enable = true;
-    settings.default_session.command = lib.concatStringsSep " " [
-      "${pkgs.tuigreet}/bin/tuigreet"
-      "--time"
-      "--remember"
-      "--asterisks"
-      "--cmd /run/current-system/sw/bin/ewm-session"
-    ];
+  # niri, Hyprland and the greeter (F3 picks the session) come from
+  # ../common/desktops.nix, as do wl-clipboard (EWM's clipboard bridge),
+  # brightnessctl (its brightness keys) and xwayland-satellite. EWM stays the
+  # session until another is picked once.
+  desktops = {
+    defaultSession = "/run/current-system/sw/bin/ewm-session";
+    wallpaper = ../../bg/a_motorcycle_parked_outside_a_restaurant.jpg;
   };
 
   home-manager.users.hyperprior = {

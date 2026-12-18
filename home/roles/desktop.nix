@@ -1,6 +1,6 @@
 # Machines with a screen: GUI apps, the window manager and its bars. Each WM
 # module gates itself on the platform (AeroSpace and SketchyBar on macOS,
-# Niri and Waybar on Linux).
+# Niri, Hyprland and Waybar on Linux).
 args@{ pkgs, lib, ... }:
 let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
@@ -9,6 +9,7 @@ in
 {
   imports = [
     ../programs/aerospace.nix
+    ../programs/hyprland.nix
     ../programs/niri.nix
     ../programs/sketchybar.nix
     ../programs/waybar.nix

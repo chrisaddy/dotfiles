@@ -30,8 +30,22 @@ all roles, for user `hyperprior`. The login shell stays
 zsh so `ssh host "a && b"` works; SSH is key-only and wheel has passwordless
 sudo.
 
-The desktop is [EWM](https://codeberg.org/ezemtsov/ewm) (flake input `ewm`):
-greetd/tuigreet on tty1 starts `ewm-session`, which runs the Home Manager
+`hosts/common/desktops.nix` adds niri and Hyprland (through UWSM) and runs
+greetd/tuigreet on tty1, which lists every installed Wayland session: F3 picks
+one and the greeter remembers it. Any NixOS desktop host can import it;
+`desktops.defaultSession` sets the session used before one is remembered, and
+`desktops.wallpaper` is drawn by swaybg in every session. Pick "Hyprland
+(uwsm-managed)", not plain "Hyprland", which never reaches
+`graphical-session.target`, so waybar and the wallpaper would not start.
+Waybar is one systemd service for all sessions: it starts with
+`~/.config/waybar/<session>.json`, chosen by which compositor socket is live.
+Hyprland 0.53+ reads Lua, so `home/programs/hyprland.nix` writes
+`hypr/hyprland.lua`; check it with `Hyprland --verify-config -c <file>`.
+Where EWM runs Emacs (Home Manager's `emacs.service` is off), the niri and
+Hyprland configs start `emacs --daemon` themselves.
+
+The default session on thunk is [EWM](https://codeberg.org/ezemtsov/ewm) (flake input `ewm`):
+greetd/tuigreet starts `ewm-session`, which runs the Home Manager
 Emacs (switched to `emacs-pgtk` plus the `ewm` package on this host) as
 `emacs --fg-daemon`. That Emacs is the session's server, so Home Manager's
 `emacs.service` is off on thunk and `emacsclient` only connects while the
@@ -103,6 +117,7 @@ darwin/
   kanata.nix           # Home-row mods (kanata + Karabiner DriverKit driver)
 hosts/
   thunk/               # NixOS home server (configuration + hardware-configuration)
+  common/desktops.nix  # niri + Hyprland + greetd session picker (NixOS desktops)
   io/common.nix        # Shared config of the io model servers (colmena)
   io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration
 home/
@@ -113,6 +128,7 @@ home/
     bat.nix            # bat config
     ghostty.nix        # Ghostty terminal (gui only)
     helix.nix          # Helix editor
+    hyprland.nix       # Hyprland (NixOS hosts with desktops.nix; Lua config)
     lazygit.nix        # Lazygit TUI
     neovim.nix         # Neovim via nixvim
     niri.nix           # Niri compositor (Linux, gui only)

@@ -5,73 +5,116 @@ args@{
   ...
 }:
 let
-  ewm = args.osConfig.programs.ewm.enable or false;
-  niri = pkgs.stdenv.hostPlatform.isLinux && !ewm;
+  os = args.osConfig or { };
+  enabled = name: os.programs.${name}.enable or false;
+  # NixOS sessions (hosts/common/desktops.nix, and EWM on thunk) share one
+  # systemd-started bar; a standalone Linux Home Manager gets the plain niri
+  # config at the bottom.
+  managed = lib.any enabled [ "ewm" "niri" "hyprland" ];
+  niri = pkgs.stdenv.hostPlatform.isLinux && !managed;
+
+  # The bar differs between sessions only in its workspaces module and what
+  # clicking the host name does.
+  sessions = {
+    ewm = {
+      module = "ext/workspaces";
+      settings = { format = "{name}"; on-click = "activate"; };
+      hostClick = "emacsclient -e '(ewm-overview-toggle)'";
+    };
+    niri = {
+      module = "niri/workspaces";
+      settings.format = "{index}";
+      hostClick = "niri msg action toggle-overview";
+    };
+    hyprland = {
+      module = "hyprland/workspaces";
+      settings.format = "{name}";
+      hostClick = "hyprctl dispatch workspace previous";
+    };
+  };
+  barFor = s: mainBar // {
+    modules-left = [ "custom/host" s.module ];
+    ${s.module} = s.settings;
+    "custom/host" = mainBar."custom/host" // { on-click = s.hostClick; };
+  };
+
+  # A stale NIRI_SOCKET or HYPRLAND_INSTANCE_SIGNATURE can linger in the user
+  # manager from an earlier session, so test for a live socket.
+  waybarSession = pkgs.writeShellScript "waybar-session" ''
+    hypr="''${XDG_RUNTIME_DIR:-}/hypr/''${HYPRLAND_INSTANCE_SIGNATURE:-none}/.socket.sock"
+    if [ -S "''${NIRI_SOCKET:-}" ]; then session=niri
+    elif [ -S "$hypr" ]; then session=hyprland
+    else session=ewm
+    fi
+    exec ${config.programs.waybar.package}/bin/waybar \
+      -c "${config.xdg.configHome}/waybar/$session.json"
+  '';
+
+  mainBar = {
+    layer = "top";
+    position = "top";
+    height = 42;
+    spacing = 6;
+    modules-center = [ "clock" ];
+    modules-right = [ "custom/music" "cpu" "memory" "network" "wireplumber" "battery" ];
+
+    "custom/host" = {
+      format = "  ${args.osConfig.networking.hostName}";
+      tooltip = false;
+    };
+    clock = {
+      format = "  {:%a  %d %b    ·    %H:%M}";
+      tooltip-format = "<tt>{calendar}</tt>";
+    };
+    # The current empv track, from Emacs. Emacs sends signal 8 when the
+    # track or the player state changes. No output hides the module.
+    "custom/music" = {
+      exec = toString (pkgs.writeShellScript "waybar-music" ''
+        ${config.programs.emacs.finalPackage}/bin/emacsclient \
+          -e '(string-trim (or (my/empv-mode-line) ""))' 2>/dev/null \
+          | ${pkgs.jq}/bin/jq -r . 2>/dev/null
+      '');
+      interval = "once";
+      signal = 8;
+      max-length = 50;
+      tooltip = false;
+    };
+    cpu = {
+      format = "  {usage}%";
+      interval = 5;
+    };
+    memory.format = "  {used:0.1f}G";
+    network = {
+      format-wifi = "  {signalStrength}%";
+      format-ethernet = "󰈀  LAN";
+      format-disconnected = "󰖪  offline";
+      tooltip-format = "{ifname}  {ipaddr}";
+      tooltip-format-wifi = "{essid}  {ipaddr}";
+    };
+    wireplumber = {
+      format = "  {volume}%";
+      format-muted = "󰝟  mute";
+      on-click = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+      scroll-step = 3;
+    };
+    battery = {
+      format = "{icon}  {capacity}%";
+      format-icons = [ "" "" "" "" "" ];
+      format-charging = "  {capacity}%";
+      states = { warning = 25; critical = 12; };
+    };
+  };
 in
 {
-  programs.waybar = lib.mkIf ewm {
+  xdg.configFile."waybar/ewm.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.ewm); };
+  xdg.configFile."waybar/niri.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.niri); };
+  xdg.configFile."waybar/hyprland.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.hyprland); };
+
+  systemd.user.services.waybar.Service.ExecStart = lib.mkIf managed (lib.mkForce "${waybarSession}");
+
+  programs.waybar = lib.mkIf managed {
     enable = true;
     systemd.enable = true;
-    settings.mainBar = {
-      layer = "top";
-      position = "top";
-      height = 42;
-      spacing = 6;
-      modules-left = [ "custom/host" "ext/workspaces" ];
-      modules-center = [ "clock" ];
-      modules-right = [ "custom/music" "cpu" "memory" "network" "wireplumber" "battery" ];
-
-      "custom/host" = {
-        format = "  ${args.osConfig.networking.hostName}";
-        tooltip = false;
-        on-click = "emacsclient -e '(ewm-overview-toggle)'";
-      };
-      "ext/workspaces" = {
-        format = "{name}";
-        on-click = "activate";
-      };
-      clock = {
-        format = "  {:%a  %d %b    ·    %H:%M}";
-        tooltip-format = "<tt>{calendar}</tt>";
-      };
-      # The current empv track, from Emacs. Emacs sends signal 8 when the
-      # track or the player state changes. No output hides the module.
-      "custom/music" = {
-        exec = toString (pkgs.writeShellScript "waybar-music" ''
-          ${config.programs.emacs.finalPackage}/bin/emacsclient \
-            -e '(string-trim (or (my/empv-mode-line) ""))' 2>/dev/null \
-            | ${pkgs.jq}/bin/jq -r . 2>/dev/null
-        '');
-        interval = "once";
-        signal = 8;
-        max-length = 50;
-        tooltip = false;
-      };
-      cpu = {
-        format = "  {usage}%";
-        interval = 5;
-      };
-      memory.format = "  {used:0.1f}G";
-      network = {
-        format-wifi = "  {signalStrength}%";
-        format-ethernet = "󰈀  LAN";
-        format-disconnected = "󰖪  offline";
-        tooltip-format = "{ifname}  {ipaddr}";
-        tooltip-format-wifi = "{essid}  {ipaddr}";
-      };
-      wireplumber = {
-        format = "  {volume}%";
-        format-muted = "󰝟  mute";
-        on-click = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
-        scroll-step = 3;
-      };
-      battery = {
-        format = "{icon}  {capacity}%";
-        format-icons = [ "" "" "" "" "" ];
-        format-charging = "  {capacity}%";
-        states = { warning = 25; critical = 12; };
-      };
-    };
     style = ''
       * {
         font-family: "DejaVu Sans Mono", "Symbols Nerd Font Mono";

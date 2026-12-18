@@ -1,8 +1,16 @@
 {
+  config,
   pkgs,
   lib,
   ...
 }:
+let
+  # Where EWM normally runs Emacs as the session daemon, Home Manager's
+  # emacs.service is off; start one so emacsclient works here too.
+  emacsDaemon = lib.optionalString (!config.services.emacs.enable) ''
+    spawn-at-startup "emacs" "--daemon"
+  '';
+in
 {
   xdg.configFile."niri/config.kdl" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     text = ''
@@ -72,8 +80,8 @@
           }
       }
 
-      spawn-at-startup "waybar"
-      spawn-at-startup "sh" "-c" "/home/addy/.config/wallpapers/startup-wallpaper.sh"
+      // waybar and the wallpaper run as systemd user services.
+      ${emacsDaemon}
 
       hotkey-overlay {
       }
@@ -111,11 +119,9 @@
 
       binds {
           Alt+Shift+Slash { show-hotkey-overlay; }
-          Alt+Shift+B hotkey-overlay-title="Pick Wallpaper" { spawn-sh "/home/addy/.config/wallpapers/pick-wallpaper.sh"; }
-          Alt+Shift+Semicolon hotkey-overlay-title="Toggle PIP" { spawn-sh "/home/addy/.config/niri/scripts/pip-toggle.sh"; }
 
           Alt+Return hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
-          Alt+O hotkey-overlay-title="Open an Application: rofi" { spawn "rofi" "-show" "drun"; }
+          Alt+O hotkey-overlay-title="Open an Application: fuzzel" { spawn "fuzzel"; }
           Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
           Alt+B hotkey-overlay-title="Open Browser: Firefox" { spawn "firefox"; }
 

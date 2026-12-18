@@ -1,0 +1,121 @@
+# Hyprland, on NixOS hosts that enable it (hosts/common/desktops.nix). The
+# system module installs Hyprland and starts it through UWSM, so this module
+# only writes the config. Binds follow niri.nix: Alt is the main modifier.
+#
+# Hyprland 0.53+ reads Lua (hyprland.lua); the reference config and API stubs
+# are in the package's share/hypr. Check a change with
+#   Hyprland --verify-config -c ~/.config/hypr/hyprland.lua
+args@{
+  config,
+  lib,
+  ...
+}:
+let
+  enabled = args.osConfig.programs.hyprland.enable or false;
+in
+{
+  xdg.configFile."hypr/hyprland.lua" = lib.mkIf enabled {
+    text = ''
+      hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+
+      -- Launch through UWSM so each app gets its own systemd scope.
+      local function run(cmd)
+        return hl.dsp.exec_cmd("uwsm app -- " .. cmd)
+      end
+
+      ${lib.optionalString (!config.services.emacs.enable) ''
+        -- Where EWM normally runs Emacs as the session daemon, Home Manager's
+        -- emacs.service is off; start one so emacsclient works here too.
+        hl.on("hyprland.start", function()
+          hl.exec_cmd("emacs --daemon")
+        end)
+      ''}
+      hl.config({
+        input = {
+          kb_options = "caps:swapescape,compose:ralt",
+          numlock_by_default = true,
+          touchpad = { natural_scroll = true },
+        },
+        general = {
+          gaps_in = 8,
+          gaps_out = 16,
+          border_size = 3,
+          col = {
+            active_border = "rgb(7fc8ff)",
+            inactive_border = "rgb(505050)",
+          },
+          layout = "dwindle",
+        },
+        decoration = {
+          rounding = 10,
+          shadow = { enabled = true, range = 30, color = 0x77000000 },
+        },
+        dwindle = { preserve_split = true },
+        misc = {
+          force_default_wallpaper = 0,
+          disable_hyprland_logo = true,
+        },
+      })
+
+      hl.window_rule({
+        name = "float-pip",
+        match = { title = "^Picture-in-Picture$" },
+        float = true,
+      })
+
+      hl.bind("ALT + Return", run("ghostty"))
+      hl.bind("ALT + O", run("fuzzel"))
+      hl.bind("ALT + B", run("firefox"))
+      hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("swaylock"))
+      hl.bind("ALT + Q", hl.dsp.window.close())
+      hl.bind("ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
+      hl.bind("ALT + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+      hl.bind("SUPER + V", hl.dsp.window.float())
+      hl.bind("SUPER + W", hl.dsp.group.toggle())
+      hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
+      hl.bind("ALT + SHIFT + P", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
+
+      local directions = { H = "left", J = "down", K = "up", L = "right" }
+      local arrows = { left = "left", down = "down", up = "up", right = "right" }
+      for key, dir in pairs(directions) do
+        hl.bind("SUPER + CTRL + " .. key, hl.dsp.window.move({ direction = dir }))
+      end
+      for key, dir in pairs(arrows) do
+        hl.bind("SUPER + " .. key, hl.dsp.focus({ direction = dir }))
+      end
+      hl.bind("ALT + H", hl.dsp.focus({ direction = "left" }))
+      hl.bind("ALT + L", hl.dsp.focus({ direction = "right" }))
+
+      hl.bind("ALT + J", hl.dsp.focus({ workspace = "e+1" }))
+      hl.bind("ALT + K", hl.dsp.focus({ workspace = "e-1" }))
+      hl.bind("SUPER + SHIFT + J", hl.dsp.window.move({ workspace = "e+1" }))
+      hl.bind("SUPER + SHIFT + K", hl.dsp.window.move({ workspace = "e-1" }))
+      for i = 1, 9 do
+        hl.bind("SUPER + " .. i, hl.dsp.focus({ workspace = i }))
+        hl.bind("SUPER + CTRL + " .. i, hl.dsp.window.move({ workspace = i }))
+      end
+
+      local grow = { repeating = true }
+      hl.bind("SUPER + minus", hl.dsp.window.resize({ x = -40, y = 0, relative = true }), grow)
+      hl.bind("SUPER + equal", hl.dsp.window.resize({ x = 40, y = 0, relative = true }), grow)
+      hl.bind("SUPER + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), grow)
+      hl.bind("SUPER + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 40, relative = true }), grow)
+
+      hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
+      hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+      local held = { locked = true, repeating = true }
+      hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"), held)
+      hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"), held)
+      hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl --class=backlight set +10%"), held)
+      hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl --class=backlight set 10%-"), held)
+
+      local locked = { locked = true }
+      hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), locked)
+      hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), locked)
+      hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), locked)
+      hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), locked)
+      hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), locked)
+    '';
+  };
+}
