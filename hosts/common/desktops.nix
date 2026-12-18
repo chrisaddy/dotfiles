@@ -1,5 +1,5 @@
 # Wayland sessions for a NixOS desktop: niri and Hyprland, plus any other
-# session a host enables (thunk adds EWM). greetd/tuigreet on tty1 lists every
+# session a host enables. greetd/tuigreet on tty1 lists every
 # installed session; F3 picks one and --remember-session keeps the choice.
 #
 # The Home Manager side (niri.nix, hyprland.nix, waybar.nix) reads osConfig,
@@ -18,7 +18,7 @@ in
     defaultSession = lib.mkOption {
       type = lib.types.str;
       default = "niri-session";
-      example = "/run/current-system/sw/bin/ewm-session";
+      example = "uwsm start hyprland-uwsm.desktop";
       description = "Command tuigreet runs before a session has been remembered.";
     };
     wallpaper = lib.mkOption {
@@ -39,7 +39,7 @@ in
     };
 
     # Launcher, locker, screenshots and media keys for the niri and Hyprland
-    # binds; EWM uses wl-clipboard, brightnessctl and xwayland-satellite.
+    # binds; xwayland-satellite runs X11 apps under niri.
     environment.systemPackages = with pkgs; [
       rofi
       swaylock

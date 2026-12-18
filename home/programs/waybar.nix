@@ -7,20 +7,52 @@ args@{
 let
   os = args.osConfig or { };
   enabled = name: os.programs.${name}.enable or false;
-  # NixOS sessions (hosts/common/desktops.nix, and EWM on thunk) share one
+  # NixOS sessions (hosts/common/desktops.nix) share one
   # systemd-started bar; a standalone Linux Home Manager gets the plain niri
   # config at the bottom.
-  managed = lib.any enabled [ "ewm" "niri" "hyprland" ];
+  managed = lib.any enabled [ "niri" "hyprland" ];
   niri = pkgs.stdenv.hostPlatform.isLinux && !managed;
+
+  # Mullvad's tunnel state, on hosts that run its daemon. `status listen`
+  # prints one JSON line per state change, so the module updates at once
+  # with no polling; the loop survives a daemon restart.
+  mullvad = os.services.mullvad-vpn.enable or false;
+  mullvadCli = "${os.services.mullvad-vpn.package}/bin/mullvad";
+  vpnStatus = pkgs.writeShellScript "waybar-vpn" ''
+    while true; do
+      ${mullvadCli} status --json listen 2>/dev/null \
+        | ${pkgs.jq}/bin/jq --unbuffered -c '
+            (.details.location // {}) as $loc
+            | ([$loc.city, $loc.country] | map(select(.)) | join(", ")) as $place
+            | if .state == "connected" then
+                { text: "  \($loc.country // "connected")",
+                  class: "connected",
+                  tooltip: "Mullvad: \($place)\n\($loc.hostname // "")  \($loc.ipv4 // "")" }
+              elif .state == "connecting" or .state == "disconnecting" then
+                { text: "  \(.state)…", class: "connecting",
+                  tooltip: "Mullvad: \(.state)" }
+              elif .state == "error" then
+                { text: "  blocked", class: "error",
+                  tooltip: "Mullvad: error, traffic blocked" }
+              else
+                { text: "  off", class: "disconnected",
+                  tooltip: "Mullvad: disconnected\nVisible location: \($place)" }
+              end'
+      echo '{"text":"  no daemon","class":"error","tooltip":"mullvad-daemon is not reachable"}'
+      sleep 3
+    done
+  '';
+  vpnToggle = pkgs.writeShellScript "waybar-vpn-toggle" ''
+    if ${mullvadCli} status --json | ${pkgs.jq}/bin/jq -e '.state == "disconnected"' >/dev/null; then
+      exec ${mullvadCli} connect
+    else
+      exec ${mullvadCli} disconnect
+    fi
+  '';
 
   # The bar differs between sessions only in its workspaces module and what
   # clicking the host name does.
   sessions = {
-    ewm = {
-      module = "ext/workspaces";
-      settings = { format = "{name}"; on-click = "activate"; };
-      hostClick = "emacsclient -e '(ewm-overview-toggle)'";
-    };
     niri = {
       module = "niri/workspaces";
       settings.format = "{index}";
@@ -38,13 +70,12 @@ let
     "custom/host" = mainBar."custom/host" // { on-click = s.hostClick; };
   };
 
-  # A stale NIRI_SOCKET or HYPRLAND_INSTANCE_SIGNATURE can linger in the user
-  # manager from an earlier session, so test for a live socket.
+  # A stale HYPRLAND_INSTANCE_SIGNATURE can linger in the user manager from an
+  # earlier session, so test for a live socket; anything else is niri.
   waybarSession = pkgs.writeShellScript "waybar-session" ''
     hypr="''${XDG_RUNTIME_DIR:-}/hypr/''${HYPRLAND_INSTANCE_SIGNATURE:-none}/.socket.sock"
-    if [ -S "''${NIRI_SOCKET:-}" ]; then session=niri
-    elif [ -S "$hypr" ]; then session=hyprland
-    else session=ewm
+    if [ -S "$hypr" ]; then session=hyprland
+    else session=niri
     fi
     exec ${config.programs.waybar.package}/bin/waybar \
       -c "${config.xdg.configHome}/waybar/$session.json"
@@ -56,7 +87,9 @@ let
     height = 42;
     spacing = 6;
     modules-center = [ "clock" ];
-    modules-right = [ "custom/music" "cpu" "memory" "network" "wireplumber" "battery" ];
+    modules-right = [ "custom/music" "cpu" "memory" ]
+      ++ lib.optional mullvad "custom/vpn"
+      ++ [ "network" "wireplumber" "battery" ];
 
     "custom/host" = {
       format = "  ${args.osConfig.networking.hostName}";
@@ -103,10 +136,16 @@ let
       format-charging = "  {capacity}%";
       states = { warning = 25; critical = 12; };
     };
+  } // lib.optionalAttrs mullvad {
+    # Click to connect or disconnect.
+    "custom/vpn" = {
+      exec = toString vpnStatus;
+      return-type = "json";
+      on-click = toString vpnToggle;
+    };
   };
 in
 {
-  xdg.configFile."waybar/ewm.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.ewm); };
   xdg.configFile."waybar/niri.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.niri); };
   xdg.configFile."waybar/hyprland.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.hyprland); };
 
@@ -127,7 +166,7 @@ in
       window#waybar label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
       .modules-left { margin-left: 12px; }
       .modules-right { margin-right: 12px; }
-      #custom-host, #custom-music, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
+      #custom-host, #custom-music, #custom-vpn, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
         margin: 5px 0;
         padding: 0 12px;
         background: rgba(36, 40, 59, 0.76);
@@ -157,6 +196,9 @@ in
       #network { color: #7dcfff; }
       #wireplumber { color: #7aa2f7; }
       #battery { color: #9ece6a; }
+      #custom-vpn.connected { color: #9ece6a; }
+      #custom-vpn.connecting { color: #e0af68; }
+      #custom-vpn.disconnected, #custom-vpn.error { color: #f7768e; }
       #battery.warning { color: #e0af68; }
       #battery.critical, #network.disconnected, #wireplumber.muted { color: #f7768e; }
       tooltip { background: #24283b; color: #c0caf5; border-radius: 10px; }

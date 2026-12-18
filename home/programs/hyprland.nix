@@ -29,13 +29,6 @@ in
         return hl.dsp.exec_cmd("uwsm app -- " .. cmd)
       end
 
-      ${lib.optionalString (!config.services.emacs.enable) ''
-        -- Where EWM normally runs Emacs as the session daemon, Home Manager's
-        -- emacs.service is off; start one so emacsclient works here too.
-        hl.on("hyprland.start", function()
-          hl.exec_cmd("emacs --daemon")
-        end)
-      ''}
       hl.config({
         input = {
           kb_options = "caps:swapescape,compose:ralt",

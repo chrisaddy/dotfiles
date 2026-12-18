@@ -8,8 +8,9 @@
   ...
 }:
 let
-  # On an EWM host, Waybar shows the current track; elsewhere the mode line.
-  ewm = osConfig.programs.ewm.enable or false;
+  # Where Waybar runs (hosts/common/desktops.nix), it shows the current track;
+  # elsewhere the mode line does.
+  waybarMusic = lib.any (n: osConfig.programs.${n}.enable or false) [ "niri" "hyprland" ];
 
   # Runs only debugpy's adapter. The program itself runs under the project's
   # interpreter (dape's `:python`), which therefore needs no debugpy of its
@@ -720,8 +721,7 @@ in
     ;; early-init.el turns GC off for startup. gcmh takes over from there:
     ;; a high threshold while you work, and a collection once Emacs is idle,
     ;; so pauses land when nothing is happening. The cap bounds a pause in
-    ;; the rare case a collection runs mid-work; under EWM a GC pause
-    ;; freezes the whole desktop.
+    ;; the rare case a collection runs mid-work.
     (setq gcmh-high-cons-threshold (* 128 1024 1024)
           gcmh-idle-delay 'auto)
     (add-hook 'emacs-startup-hook #'gcmh-mode)
@@ -1093,7 +1093,7 @@ in
       (when (and (bound-and-true-p empv-media-title)
                  (memq (bound-and-true-p empv-player-state) '(playing caching paused)))
         (format " %s %s " (if (eq empv-player-state 'paused) "||" "♪") empv-media-title)))
-    ${if ewm then ''
+    ${if waybarMusic then ''
     ;; Signal 8 makes Waybar run its custom/music module again.
     (defun my/empv-update-bar (_)
       (call-process "${pkgs.procps}/bin/pkill" nil 0 nil "-RTMIN+8" "waybar"))
@@ -1134,7 +1134,7 @@ in
   # `emacsclient -nw` frame gets 256 colors and themes come out quantized.
   # Every terminal in use here (WezTerm, Ghostty, tmux with Tc) does 24-bit.
   # Guarded: on its own it would generate a unit with no ExecStart when a host
-  # turns the daemon off (thunk, where EWM's Emacs is the daemon).
+  # turns the daemon off.
   systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
     Service.Environment = [ "COLORTERM=truecolor" ];
   };

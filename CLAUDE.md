@@ -17,7 +17,7 @@ sudo darwin-rebuild switch --flake ~/dotfiles#olympus-3
 sudo nh darwin switch ~/dotfiles
 ```
 
-### NixOS (`thunk`, EWM desktop)
+### NixOS (`thunk`, niri + Hyprland)
 ```bash
 # On thunk, from a clone of this repo
 sudo nixos-rebuild switch --flake ~/dotfiles#thunk
@@ -41,17 +41,12 @@ Waybar is one systemd service for all sessions: it starts with
 `~/.config/waybar/<session>.json`, chosen by which compositor socket is live.
 Hyprland 0.53+ reads Lua, so `home/programs/hyprland.nix` writes
 `hypr/hyprland.lua`; check it with `Hyprland --verify-config -c <file>`.
-Where EWM runs Emacs (Home Manager's `emacs.service` is off), the niri and
-Hyprland configs start `emacs --daemon` themselves.
 
-The default session on thunk is [EWM](https://codeberg.org/ezemtsov/ewm) (flake input `ewm`):
-greetd/tuigreet starts `ewm-session`, which runs the Home Manager
-Emacs (switched to `emacs-pgtk` plus the `ewm` package on this host) as
-`emacs --fg-daemon`. That Emacs is the session's server, so Home Manager's
-`emacs.service` is off on thunk and `emacsclient` only connects while the
-graphical session is up. `nixos-rebuild switch` neither starts greetd nor
-restarts a running session: reboot, or log out of EWM, to pick up changes to
-it.
+The default session on thunk is niri; Hyprland is one F3 away in the
+greeter. Emacs is `emacs-pgtk` on this host (every session is Wayland-only)
+and runs as Home Manager's `emacs.service`, as everywhere else.
+`nixos-rebuild switch` neither starts greetd nor restarts a running
+session: reboot, or log out, to pick up changes to it.
 
 ### io hosts (`io1`, `io2`, `io3`, colmena)
 ```bash

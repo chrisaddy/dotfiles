@@ -22,11 +22,6 @@
     };
     # Autolith pins the nixpkgs/Quicklisp set used by its Lisp images.
     autolith.url = "github:lambda-symbolics/autolith";
-    # Emacs Wayland Manager: the compositor on thunk.
-    ewm = {
-      url = "git+https://codeberg.org/ezemtsov/ewm";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # Deploys the io hosts (`colmena apply`); see hosts/io/common.nix.
     colmena = {
       url = "github:zhaofengli/colmena";
@@ -43,7 +38,6 @@
       nixvim,
       bolt,
       autolith,
-      ewm,
       colmena,
       ...
     }:
@@ -157,11 +151,10 @@
         ];
       };
 
-      # Intel UHD 620 box running EWM (Emacs as the Wayland compositor). Full dev
+      # Intel UHD 620 laptop with niri and Hyprland (hosts/common/desktops.nix). Full dev
       # toolchain and nushell via Home Manager; the login shell stays zsh (see
       # hosts/thunk/configuration.nix).
       nixosConfigurations.thunk = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit ewm; };
         modules = [
           ./hosts/thunk/configuration.nix
           home-manager.nixosModules.home-manager

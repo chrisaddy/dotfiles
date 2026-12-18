@@ -66,15 +66,6 @@ Headless mode strips graphical programs (Ghostty, Niri, Waybar) and heavy dev to
 Tap to type normally. Hold for 200 ms to use `A` / `;` as Shift, `S` / `L` as Alt,
 `D` / `K` as Ctrl, or `F` / `J` as Super. These apply system-wide, including at login.
 
-### EWM (`thunk`)
-
-`Super+h/j/k/l` focuses the pane to the left, below, above, or right. At a
-horizontal edge, `h` or `l` enters the nearest side of the adjacent workspace
-on the same display. `Super+Shift+l` locks the session.
-
-`Super+d` searches app names case-sensitively (`Fire` matches Firefox, `fire`
-doesn't). `Alt+Space t` opens vterm even when a Wayland app has focus.
-
 ### Colemak Navigation
 
 Movement keys are remapped throughout to match Colemak home row:

@@ -1,16 +1,8 @@
 {
-  config,
   pkgs,
   lib,
   ...
 }:
-let
-  # Where EWM normally runs Emacs as the session daemon, Home Manager's
-  # emacs.service is off; start one so emacsclient works here too.
-  emacsDaemon = lib.optionalString (!config.services.emacs.enable) ''
-    spawn-at-startup "emacs" "--daemon"
-  '';
-in
 {
   xdg.configFile."niri/config.kdl" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     text = ''
@@ -82,7 +74,6 @@ in
       }
 
       // waybar and the wallpaper run as systemd user services.
-      ${emacsDaemon}
 
       hotkey-overlay {
       }
