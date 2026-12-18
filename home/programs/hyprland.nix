@@ -12,6 +12,12 @@ args@{
 }:
 let
   enabled = args.osConfig.programs.hyprland.enable or false;
+  # nushell comes with the workstation role; without it, foot runs the login shell.
+  terminal =
+    if config.programs.nushell.enable then
+      "foot ${lib.getExe config.programs.nushell.package}"
+    else
+      "foot";
 in
 {
   xdg.configFile."hypr/hyprland.lua" = lib.mkIf enabled {
@@ -65,7 +71,8 @@ in
         float = true,
       })
 
-      hl.bind("ALT + Return", run("foot"))
+      -- The login shell stays zsh (ssh "a && b"), so the terminal asks for nu.
+      hl.bind("ALT + Return", run("${terminal}"))
       -- Apps picked in rofi also get their own UWSM scope.
       hl.bind("ALT + SPACE", run("rofi -show drun -run-command 'uwsm app -- {cmd}'"))
       hl.bind("ALT + B", run("firefox"))
