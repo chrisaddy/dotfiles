@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -213,6 +214,24 @@
     curl
     ghostty
     qbittorrent
+    # `set-password`: the way to change the login password, since `passwd`
+    # alone is undone at the next boot (see hashedPasswordFile above). It
+    # writes a new hash to that file and applies it to /etc/shadow at once.
+    (writers.writeNuBin "set-password" ''
+      let user = "hyperprior"
+      let file = "${config.users.users.hyperprior.hashedPasswordFile}"
+      let pw = (input -s $"New password for ($user): ")
+      print ""
+      let again = (input -s "Retype it: ")
+      print ""
+      if $pw != $again { error make { msg: "the passwords differ; nothing changed" } }
+      if ($pw | is-empty) { error make { msg: "empty password; nothing changed" } }
+      let hash = ($pw | ^${lib.getExe mkpasswd} --stdin -m yescrypt | str trim)
+      ^sudo install -d -m 700 ($file | path dirname)
+      $hash | ^sudo sh -c $"umask 077 && cat > '($file)'"
+      $"($user):($hash)" | ^sudo ${shadow}/bin/chpasswd -e
+      print $"Saved to ($file) and applied now."
+    '')
   ];
 
   programs.firefox = {
