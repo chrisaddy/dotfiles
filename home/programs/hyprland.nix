@@ -70,7 +70,7 @@ in
       })
 
       -- The login shell stays zsh (ssh "a && b"), so the terminal asks for nu.
-      hl.bind("ALT + Return", run("${terminal}"))
+      hl.bind("SUPER + Return", run("${terminal}"))
       -- Apps picked in rofi also get their own UWSM scope.
       hl.bind("ALT + SPACE", run("rofi -show drun -run-command 'uwsm app -- {cmd}'"))
       hl.bind("ALT + B", run("firefox"))
