@@ -23,8 +23,14 @@
   # overlay needs.
   boot.initrd.compressor = "zstd";
   # /etc as an overlay, and userborn for users and groups, in place of the
-  # Perl scripts that rewrote both on every activation. Passwords set with
-  # `passwd` are kept: users.mutableUsers stays on.
+  # Perl scripts that rewrote both on every activation.
+  #
+  # Turning the overlay on hides the old /etc on the root disk: its writable
+  # layer (/.rw-etc/upper) starts empty, so /etc/shadow, NetworkManager's
+  # Wi-Fi profiles, the SSH host keys and /etc/machine-id do not carry over.
+  # The login password therefore comes from hashedPasswordFile on the user
+  # below, outside /etc, so a fresh /etc can never lock the account again.
+  # To change it, rewrite that file; a plain `passwd` lasts until next boot.
   system.etc.overlay.enable = true;
   services.userborn.enable = true;
 
@@ -143,6 +149,14 @@
     # run commands as `ssh host "a && b"`, which nushell cannot parse. nu is
     # still installed by Home Manager and is one `nu` away.
     shell = pkgs.zsh;
+    # The login password, as a yescrypt hash, kept out of this public repo
+    # and out of /etc (which the overlay can reset). Userborn applies it at
+    # every boot and switch, overriding `passwd`. Create it once with:
+    #   sudo install -d -m 700 /var/lib/secrets
+    #   mkpasswd -m yescrypt | sudo tee /var/lib/secrets/hyperprior.hash >/dev/null
+    #   sudo chmod 600 /var/lib/secrets/hyperprior.hash
+    # If the file is missing, an existing account keeps its current password.
+    hashedPasswordFile = "/var/lib/secrets/hyperprior.hash";
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGk8NduTCZhdl4eFIQ2bYj/RkYve8VPctYgviTgQ7G/Q"
     ];
