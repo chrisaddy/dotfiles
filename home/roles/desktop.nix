@@ -5,6 +5,23 @@ args@{ pkgs, lib, ... }:
 let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   systemFirefox = args.osConfig.programs.firefox.enable or false;
+
+  # `tv movie.mkv [go2tv flags]` casts a file to the living-room Samsung TV.
+  # The TV ignores SSDP searches, so this goes to its DLNA renderer directly.
+  # TV_URL overrides the address if the router hands the TV a new one.
+  tv = pkgs.writeShellApplication {
+    name = "tv";
+    runtimeInputs = [ pkgs.go2tv ];
+    text = ''
+      if [ $# -lt 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+        echo "usage: tv <file> [go2tv flags, e.g. -s subs.srt, -tc]" >&2
+        exit 1
+      fi
+      file=$1
+      shift
+      exec go2tv -t "''${TV_URL:-http://192.168.1.170:9197/dmr}" -v "$file" "$@"
+    '';
+  };
 in
 {
   imports = [
@@ -20,6 +37,11 @@ in
   home.packages =
     with pkgs;
     [
+    ]
+    # DLNA casting to the TV; thunk opens its media port (hosts/thunk).
+    ++ lib.optionals isLinux [
+      go2tv
+      tv
     ]
     ++ lib.optional (isLinux && !systemFirefox) firefox;
 

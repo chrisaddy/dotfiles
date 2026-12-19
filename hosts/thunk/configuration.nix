@@ -208,6 +208,25 @@
     21027
   ];
 
+  # DLNA casting with go2tv (desktop role) to the Samsung TV, on the home
+  # Wi-Fi only. The TV fetches the media from go2tv's HTTP server, which
+  # takes port 3500 or, if that is busy, the next free one. Device discovery
+  # (go2tv -l, and the GUI's device list) gets unicast SSDP replies from the
+  # TVs' port 1900, which conntrack does not match to the multicast search.
+  # Mullvad blocks the LAN unless `mullvad lan set allow` (or disconnected).
+  networking.firewall.interfaces.wlp3s0.allowedTCPPortRanges = [
+    {
+      from = 3500;
+      to = 3509;
+    }
+  ];
+  networking.firewall.extraCommands = ''
+    iptables -I nixos-fw -i wlp3s0 -p udp --sport 1900 -j nixos-fw-accept
+  '';
+  networking.firewall.extraStopCommands = ''
+    iptables -D nixos-fw -i wlp3s0 -p udp --sport 1900 -j nixos-fw-accept || true
+  '';
+
   environment.systemPackages = with pkgs; [
     git
     vim
