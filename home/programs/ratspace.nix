@@ -142,7 +142,7 @@ lib.mkIf enabled {
 
             key = "o";
             action = "Exec";
-            command = [ "firefox" ];
+            command = [ "rofi -show drun" ];
           }
           {
             key = "Enter";
