@@ -1,0 +1,313 @@
+diff --git a/src/compositor/state/focus.rs b/src/compositor/state/focus.rs
+index f891593..be2bd26 100644
+--- a/src/compositor/state/focus.rs
++++ b/src/compositor/state/focus.rs
+@@ -641,6 +641,12 @@ impl State {
+         if surface.is_some() {
+             self.terminal_on_top = false;
+         }
++        for window in self.desktop.elements() {
++            let focused = window
++                .toplevel()
++                .is_some_and(|toplevel| Some(toplevel.wl_surface()) == surface.as_ref());
++            super::xdg_shell::set_activated(window, focused);
++        }
+         self.app_focus = surface;
+     }
+ }
+diff --git a/src/compositor/state/layer_shell.rs b/src/compositor/state/layer_shell.rs
+index cdf3fc8..d579618 100644
+--- a/src/compositor/state/layer_shell.rs
++++ b/src/compositor/state/layer_shell.rs
+@@ -67,6 +67,7 @@ impl WlrLayerShellHandler for State {
+             self.restore_layer_focus();
+         }
+         self.update_exclusive_layer_focus();
++        self.update_reserved_rows();
+         self.request_redraw();
+     }
+ }
+@@ -102,9 +103,40 @@ impl State {
+         }
+         if changed_layer {
+             self.update_exclusive_layer_focus();
++            self.update_reserved_rows();
+         }
+     }
+ 
++    /// Terminal rows covered by the exclusive zone of layer surfaces anchored
++    /// to the top edge, such as a panel. Panes are laid out below them.
++    pub(super) fn reserved_rows_for_layers(&self) -> u16 {
++        let Some(output) = &self.output else {
++            return 0;
++        };
++        let top = layer_map_for_output(output).non_exclusive_zone().loc.y.max(0) as usize;
++        let cell_height = self
++            .terminal_renderer
++            .as_ref()
++            .map_or(0, |renderer| renderer.cell_pixel_size().1);
++        if top == 0 || cell_height == 0 {
++            return 0;
++        }
++        u16::try_from(top.div_ceil(cell_height)).unwrap_or(u16::MAX)
++    }
++
++    /// Lays the panes out again when a layer surface reserves more or less
++    /// of the top edge.
++    fn update_reserved_rows(&mut self) {
++        if self.reserved_rows_for_layers() == self.reserved_top_rows {
++            return;
++        }
++        if let Err(error) = self.resize_terminal() {
++            self.stop_with_error(error.context("make room for a layer surface"));
++            return;
++        }
++        self.request_redraw();
++    }
++
+     pub(super) fn arrange_layers(&self) {
+         if let Some(output) = &self.output {
+             layer_map_for_output(output).arrange();
+diff --git a/src/compositor/state/mod.rs b/src/compositor/state/mod.rs
+index 77a1d98..bcd982c 100644
+--- a/src/compositor/state/mod.rs
++++ b/src/compositor/state/mod.rs
+@@ -76,6 +76,8 @@ pub(crate) struct State {
+     start_time: Instant,
+     /// Current output dimensions in physical pixels.
+     output_size: (i32, i32),
++    /// Terminal rows at the top kept free for layer surfaces such as a panel.
++    reserved_top_rows: u16,
+     /// Wayland output advertised to connected clients.
+     output: Option<smithay::output::Output>,
+     /// State and globals for wl_compositor and wl_surface.
+@@ -377,6 +379,7 @@ impl State {
+             loop_signal: event_loop.get_signal(),
+             start_time: Instant::now(),
+             output_size: (1, 1),
++            reserved_top_rows: 0,
+             output: None,
+             compositor_state,
+             shm_state,
+diff --git a/src/compositor/state/pane_geometry.rs b/src/compositor/state/pane_geometry.rs
+index d7d392e..a8267dd 100644
+--- a/src/compositor/state/pane_geometry.rs
++++ b/src/compositor/state/pane_geometry.rs
+@@ -188,7 +188,7 @@ impl State {
+             return Vec::new();
+         };
+         let (cols, rows) = self.terminal_size();
+-        let mut arrangement = multiplexer.arrange(Rect::new(0, 0, cols, rows));
++        let mut arrangement = multiplexer.arrange(self.mux_area(cols, rows));
+         if let Some(source) = self.dragged_pane {
+             if multiplexer.pane_is_floating(source) {
+                 if let Some(preview) = self.drag_preview_area
+diff --git a/src/compositor/state/panes.rs b/src/compositor/state/panes.rs
+index 4a4306e..025b07b 100644
+--- a/src/compositor/state/panes.rs
++++ b/src/compositor/state/panes.rs
+@@ -46,7 +46,7 @@ impl State {
+             }
+         } else {
+             let (cols, rows) = self.terminal_size();
+-            let area = Rect::new(0, 0, cols, rows);
++            let area = self.mux_area(cols, rows);
+             if self.multiplexer.as_mut().is_some_and(|mux| {
+                 let pane = mux.active_pane_id();
+                 mux.resize_pane(pane, axis, 1, delta, area)
+@@ -343,7 +343,17 @@ impl State {
+     }
+ 
+     /// Resizes every pane's VT screen and PTY to match its styled content area.
++    /// The terminal cells panes are laid out in: the whole grid minus the
++    /// rows reserved for top layer surfaces such as a panel.
++    pub(super) fn mux_area(&self, cols: u16, rows: u16) -> Rect {
++        let top = self.reserved_top_rows.min(rows.saturating_sub(1));
++        Rect::new(0, top, cols, rows - top)
++    }
++
+     pub(in crate::compositor) fn resize_terminal(&mut self) -> Result<()> {
++        // The cell height changes with the font size, so recount the rows a
++        // panel's exclusive zone covers.
++        self.reserved_top_rows = self.reserved_rows_for_layers();
+         if self.space.visible {
+             return self.update_space_placements(true);
+         }
+@@ -351,7 +361,7 @@ impl State {
+         let pane_areas = self
+             .multiplexer
+             .as_ref()
+-            .map(|multiplexer| multiplexer.arrange(Rect::new(0, 0, cols, rows)))
++            .map(|multiplexer| multiplexer.arrange(self.mux_area(cols, rows)))
+             .unwrap_or_default();
+         for (pane_id, area) in pane_areas {
+             let content_area = self.pane_style.inner_area(area);
+@@ -408,7 +418,7 @@ impl State {
+         let col = (location.0 / f64::from(output_size.w) * f64::from(cols)).floor() as u16;
+         let row = (location.1 / f64::from(output_size.h) * f64::from(rows)).floor() as u16;
+         multiplexer
+-            .arrange(Rect::new(0, 0, cols, rows))
++            .arrange(self.mux_area(cols, rows))
+             .into_iter()
+             .rev()
+             .find_map(|(id, area)| {
+@@ -464,7 +474,7 @@ impl State {
+         let output_size = self.desktop.output_geometry(output)?.size;
+         let (cols, rows) = self.terminal_size();
+         let area = multiplexer
+-            .arrange(Rect::new(0, 0, cols, rows))
++            .arrange(self.mux_area(cols, rows))
+             .into_iter()
+             .find_map(|(id, area)| (id == pane_id).then_some(area))?;
+         let project = |start: u16, length: u16, cells: u16, extent: i32| {
+@@ -481,7 +491,7 @@ impl State {
+     /// Splits the active pane along its longer pixel dimension.
+     pub(super) fn split_active_pane(&mut self) -> Result<()> {
+         let (cols, rows) = self.terminal_size();
+-        let area = Rect::new(0, 0, cols, rows);
++        let area = self.mux_area(cols, rows);
+         let Some(multiplexer) = &self.multiplexer else {
+             return Ok(());
+         };
+@@ -546,7 +556,7 @@ impl State {
+             .and_then(|(_, name)| name.parse::<usize>().ok())
+             .unwrap_or(1);
+         let (cols, rows) = self.terminal_size();
+-        let area = Rect::new(0, 0, cols, rows);
++        let area = self.mux_area(cols, rows);
+         let content_area = self.pane_style.inner_area(area);
+         if content_area.width == 0 || content_area.height == 0 {
+             return Ok(());
+diff --git a/src/compositor/state/pointer.rs b/src/compositor/state/pointer.rs
+index 55a7317..8a7069f 100644
+--- a/src/compositor/state/pointer.rs
++++ b/src/compositor/state/pointer.rs
+@@ -34,7 +34,7 @@ impl State {
+         let area = self
+             .multiplexer
+             .as_ref()?
+-            .arrange(ratatui::layout::Rect::new(0, 0, cols, rows))
++            .arrange(self.mux_area(cols, rows))
+             .into_iter()
+             .find(|(id, _)| *id == pane)?
+             .1;
+@@ -80,15 +80,11 @@ impl State {
+         if delta == 0 {
+             return;
+         }
+-        let changed = self.multiplexer.as_mut().is_some_and(|mux| {
+-            mux.resize_pane(
+-                pane,
+-                axis,
+-                edge,
+-                delta,
+-                ratatui::layout::Rect::new(0, 0, cols, rows),
+-            )
+-        });
++        let area = self.mux_area(cols, rows);
++        let changed = self
++            .multiplexer
++            .as_mut()
++            .is_some_and(|mux| mux.resize_pane(pane, axis, edge, delta, area));
+         let next_origin = if changed {
+             match axis {
+                 SplitAxis::LeftRight => (
+@@ -406,15 +402,15 @@ impl State {
+             }) {
+                 return None;
+             }
+-            let origin = self.desktop.element_location(&window)?;
+-            let origin_f = Point::<f64, Logical>::from((f64::from(origin.x), f64::from(origin.y)));
+-            let local = point - origin_f;
++            // Windows are drawn scaled and centred to fit their pane
++            // (windows.rs), so map the pointer through the same transform. The
++            // origin returned makes `point - origin` the surface-local point,
++            // which is what the seat sends the client.
++            let pane = self.window_pane_id(surface)?;
++            let (location, size) = self.pane_bounds(pane)?;
++            let local = Self::fitted_app_point(&window, point, location, size)?;
+             let (surface, offset) = window.surface_under(local, WindowSurfaceType::ALL)?;
+-            let surface_origin = Point::<f64, Logical>::from((
+-                origin_f.x + f64::from(offset.x),
+-                origin_f.y + f64::from(offset.y),
+-            ));
+-            Some((surface, surface_origin))
++            Some((surface, point - (local - offset.to_f64())))
+         })
+     }
+ 
+@@ -426,6 +422,18 @@ impl State {
+     ) -> Option<Point<f64, Logical>> {
+         let surface = window.toplevel()?.wl_surface();
+         let (location, size) = self.space_app_bounds(surface)?;
++        Self::fitted_app_point(window, point, location, size)
++    }
++
++    /// Invert the fit-and-centre transform that draws a window inside the
++    /// rectangle at `location` with `size`: output coordinates in, the
++    /// window's own surface coordinates out.
++    fn fitted_app_point(
++        window: &smithay::desktop::Window,
++        point: Point<f64, Logical>,
++        location: (i32, i32),
++        size: smithay::utils::Size<i32, Logical>,
++    ) -> Option<Point<f64, Logical>> {
+         let bounds = window.bbox();
+         if bounds.size.w <= 0 || bounds.size.h <= 0 || size.w <= 0 || size.h <= 0 {
+             return None;
+diff --git a/src/compositor/state/xdg_shell.rs b/src/compositor/state/xdg_shell.rs
+index fdd47da..cb74a01 100644
+--- a/src/compositor/state/xdg_shell.rs
++++ b/src/compositor/state/xdg_shell.rs
+@@ -4,6 +4,7 @@ use smithay::{
+     utils::{Logical, Size},
+     wayland::{compositor::with_states, shell::xdg::XdgToplevelSurfaceData},
+ };
++use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+ 
+ /// Sends the initial XDG configure with the window's assigned pane size.
+ pub(super) fn handle_commit(
+@@ -30,7 +31,20 @@ pub(super) fn handle_commit(
+                 .and_then(|output| space.output_geometry(output))
+                 .map(|geometry| geometry.size)
+         });
+-        toplevel.with_pending_state(|state| state.size = size);
++        toplevel.with_pending_state(|state| {
++            state.size = size;
++            // Every window fills a pane edge to edge, so say so: GTK apps and
++            // Firefox then drop their shadows and rounded corners, which
++            // would otherwise make windows.rs shrink them to fit the pane.
++            for edge in [
++                xdg_toplevel::State::TiledLeft,
++                xdg_toplevel::State::TiledRight,
++                xdg_toplevel::State::TiledTop,
++                xdg_toplevel::State::TiledBottom,
++            ] {
++                state.states.set(edge);
++            }
++        });
+         toplevel.send_configure();
+     }
+ }
+@@ -60,3 +74,21 @@ fn initial_configure_sent(surface: &WlSurface) -> bool {
+             .initial_configure_sent
+     })
+ }
++
++/// Tells a window whether it has keyboard focus, so apps draw themselves as
++/// active or inactive.
++pub(super) fn set_activated(window: &Window, activated: bool) {
++    let Some(toplevel) = window.toplevel() else {
++        return;
++    };
++    let changed = toplevel.with_pending_state(|state| {
++        if activated {
++            state.states.set(xdg_toplevel::State::Activated)
++        } else {
++            state.states.unset(xdg_toplevel::State::Activated)
++        }
++    });
++    if changed && initial_configure_sent(toplevel.wl_surface()) {
++        toplevel.send_pending_configure();
++    }
++}

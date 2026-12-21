@@ -27,9 +27,19 @@ rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = "${src}/Cargo.lock";
 
-  # Upstream reads the config from its own checkout (CARGO_MANIFEST_DIR),
-  # which is a build directory here; read ~/.config/ratspace instead.
-  patches = [ ./xdg-config.patch ];
+  patches = [
+    # Upstream reads the config from its own checkout (CARGO_MANIFEST_DIR),
+    # which is a build directory here; read ~/.config/ratspace instead.
+    ./xdg-config.patch
+    # - Lays panes out below the exclusive zone of top layer surfaces, so
+    #   waybar no longer covers the first rows (upstream ignores the zone).
+    # - Maps the pointer through the same fit-into-pane transform used to draw
+    #   app windows; upstream skipped it, so clicks landed off by the CSD
+    #   shadow and scale (Firefox links and buttons missed).
+    # - Sends tiled and activated states, so apps drop CSD shadows and draw
+    #   themselves as focused.
+    ./panel-room-and-app-input.patch
+  ];
 
   # Upstream turns on tap-to-click for every touchpad, and libinput 1.33's tap
   # code aborts the compositor (assertion in tp_tap_handle_state) when a palm
