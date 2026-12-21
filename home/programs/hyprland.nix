@@ -8,6 +8,7 @@
 args@{
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -20,6 +21,8 @@ let
       "foot";
 in
 {
+  # On PATH too, e.g. `hyprshutdown -p "systemctl poweroff"`.
+  home.packages = lib.mkIf enabled [ pkgs.hyprshutdown ];
   xdg.configFile."hypr/hyprland.lua" = lib.mkIf enabled {
     text = ''
       hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
@@ -85,7 +88,9 @@ in
       -- Alt+S shows or hides them all over the current workspace.
       hl.bind("ALT + S", hl.dsp.workspace.toggle_special("hidden"))
       hl.bind("ALT + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden", follow = false }))
-      hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
+      -- Log out: hyprshutdown asks every app to close (so they can save),
+      -- then exits Hyprland, which ends the UWSM session.
+      hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("${lib.getExe pkgs.hyprshutdown}"))
       -- screencap is from hosts/common/desktops.nix. Screenshots go to
       -- ~/Pictures/Screenshots and the clipboard; recordings go to
       -- ~/Videos/Recordings, and the same key stops them.
