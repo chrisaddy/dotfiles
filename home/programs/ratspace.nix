@@ -142,7 +142,7 @@ lib.mkIf enabled {
 
             key = "o";
             action = "Exec";
-            command = [ "foot" ];
+            command = [ "firefox" ];
           }
           {
             key = "Enter";
