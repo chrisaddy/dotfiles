@@ -1,6 +1,7 @@
 args@{
   pkgs,
   lib,
+  hasRole,
   ...
 }:
 let
@@ -245,8 +246,8 @@ let
   };
 in
 {
-  home.packages = [
-    upd
+  # exevm and swagger are Chris's (the hyperprior role); upd is for everyone.
+  home.packages = [ upd ] ++ lib.optionals (hasRole "hyperprior") [
     exevm
     swagger
   ];

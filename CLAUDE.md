@@ -95,8 +95,11 @@ hours (on `login`, which greetd includes), a Timekpr-nExT daily allowance
 (written by the `timekpr-limits-willa` service from `limits` at the top of
 the file), CleanBrowsing Family DNS through resolved with NetworkManager's
 DNS ignored, firewall rules that stop her processes reaching any other DNS
-server, and Firefox policies (no private windows, DoH, proxy or add-ons
-except uBlock Origin). She can still `nix run` another browser.
+server, and Firefox policies: an allowlist of sites (`allowedSites`,
+YouTube Kids for now, also the locked start page), and no private windows,
+DoH, proxy or add-ons except uBlock Origin. The policies are system-wide, so
+hyperprior's Firefox there gets the allowlist too. She can still `nix run`
+another browser.
 
 ### io hosts (`io1`, `io2`, `io3`, colmena)
 ```bash

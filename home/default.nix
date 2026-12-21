@@ -2,9 +2,12 @@
 # extraSpecialArgs of a NixOS/nix-darwin host) picks the role modules in
 # ./roles. base is always on; the others add to it:
 #
-# - dev: editors, language toolchains and the agent CLIs (exe.dev VMs).
+# - dev: editors and language toolchains, no AI tools (exe.dev VMs).
 # - workstation: the heavy toolchain, nushell and Syncthing. Needs dev.
 # - desktop: GUI apps, the window manager and its bars.
+# - hyperprior: Chris's own layer: his editor configs, the AI agents, his
+#   work CLIs and scripts. Needs dev. On every machine of his; not for
+#   willa on unicorn.
 #
 # A server (the io hosts) has no roles beyond base.
 {
@@ -19,6 +22,7 @@ let
     "dev"
     "workstation"
     "desktop"
+    "hyperprior"
   ];
   unknown = lib.subtractLists known roles;
 in
@@ -34,11 +38,21 @@ in
       assertion = lib.elem "workstation" roles -> lib.elem "dev" roles;
       message = "The workstation role needs the dev role.";
     }
+    {
+      assertion = lib.elem "hyperprior" roles -> lib.elem "dev" roles;
+      message = "The hyperprior role needs the dev role.";
+    }
   ];
 
   # Modules that only change detail (emacs.nix) read this instead
   # of the role list. WSL has no desktop role, but WSLg shows GUI frames.
   _module.args.gui = lib.elem "desktop" roles || windowsProfile != null;
+
+  # For details inside role and program modules. Read this, not the
+  # `roles` special argument: on a host with several users (unicorn) that
+  # is shared, while this follows the user's own roles (homeWithRoles in
+  # flake.nix). It cannot pick imports; only home/default.nix does that.
+  _module.args.hasRole = role: lib.elem role roles;
 
   # WSLg: Nix GTK does not search /usr/share/icons, so give it a cursor
   # theme. WSL has no accessibility bus; NO_AT_BRIDGE stops GTK asking.

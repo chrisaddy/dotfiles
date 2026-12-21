@@ -61,6 +61,7 @@
         "dev"
         "workstation"
         "desktop"
+        "hyperprior"
       ];
       mkHome =
         system: username:
@@ -198,7 +199,8 @@
 
       # Willa's ThinkPad: niri/Hyprland/ratspace like thunk, with parental
       # controls (hosts/unicorn/parental-controls.nix). willa gets dev and
-      # desktop; hyperprior, for maintenance over SSH, gets dev only.
+      # desktop, without the hyperprior role: plain editors and no AI tools.
+      # hyperprior, for maintenance over SSH, gets dev and hyperprior.
       nixosConfigurations.unicorn = nixpkgs.lib.nixosSystem {
         modules = [
           ./hosts/unicorn/configuration.nix
@@ -211,7 +213,10 @@
               "dev"
               "desktop"
             ];
-            home-manager.users.hyperprior = homeWithRoles [ "dev" ];
+            home-manager.users.hyperprior = homeWithRoles [
+              "dev"
+              "hyperprior"
+            ];
             home-manager.extraSpecialArgs = {
               # base.nix's fallback only: the NixOS module sets each user's
               # home.username and home.homeDirectory itself.
@@ -235,11 +240,12 @@
           darwinHome = mkHome "aarch64-darwin" "chrisaddy" { };
           linuxHome = mkHome "x86_64-linux" "chrisaddy" { };
           # WSL2 Arch box: full dev toolchain, but no compositor or terminal
-          # emulator — WSLg is not where niri/waybar/ghostty earn their keep.
+          # emulator — WSLg is not where niri/waybar/foot earn their keep.
           wslHome = mkHome "x86_64-linux" "chris" {
             roles = [
               "dev"
               "workstation"
+              "hyperprior"
             ];
             windowsProfile = "/mnt/c/Users/ChrisAddy";
           };
@@ -254,7 +260,12 @@
           "chrisaddy@linux" = linuxHome;
           "chrisaddy@linux-arm" = mkHome "aarch64-linux" "chrisaddy" { };
           # exe.dev VM (lightweight, headless)
-          "exedev@linux" = mkHome "x86_64-linux" "exedev" { roles = [ "dev" ]; };
+          "exedev@linux" = mkHome "x86_64-linux" "exedev" {
+            roles = [
+              "dev"
+              "hyperprior"
+            ];
+          };
           # WSL2 Arch
           "chris@linux" = wslHome;
           "chris" = wslHome;

@@ -231,7 +231,6 @@
     git
     vim
     curl
-    ghostty
     qbittorrent
     # `set-password`: the way to change the login password, since `passwd`
     # alone is undone at the next boot (see hashedPasswordFile above). It

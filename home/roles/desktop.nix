@@ -1,7 +1,12 @@
 # Machines with a screen: GUI apps, the window manager and its bars. Each WM
 # module gates itself on the platform (AeroSpace and SketchyBar on macOS,
 # Niri, Hyprland and Waybar on Linux).
-args@{ pkgs, lib, ... }:
+args@{
+  pkgs,
+  lib,
+  hasRole,
+  ...
+}:
 let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   systemFirefox = args.osConfig.programs.firefox.enable or false;
@@ -40,7 +45,8 @@ in
     [
     ]
     # DLNA casting to the TV; thunk opens its media port (hosts/thunk).
-    ++ lib.optionals isLinux [
+    # Chris's only (the hyperprior role).
+    ++ lib.optionals (isLinux && hasRole "hyperprior") [
       go2tv
       tv
     ]

@@ -146,7 +146,6 @@
     git
     vim
     curl
-    ghostty
   ];
 
   # Firefox is the system's, so its enterprise policies (in

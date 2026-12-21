@@ -1,8 +1,18 @@
 {
+  config,
   pkgs,
   lib,
   ...
 }:
+let
+  # As in hyprland.nix: nushell comes with the workstation role; without it,
+  # foot runs the login shell.
+  terminal =
+    if config.programs.nushell.enable then
+      ''"foot" "${lib.getExe config.programs.nushell.package}"''
+    else
+      ''"foot"'';
+in
 {
   xdg.configFile."niri/config.kdl" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     text = ''
@@ -89,7 +99,7 @@
       }
 
       window-rule {
-          match app-id="com.mitchellh.ghostty"
+          match app-id="foot"
           draw-border-with-background false
       }
 
@@ -112,7 +122,7 @@
       binds {
           Alt+Shift+Slash { show-hotkey-overlay; }
 
-          Alt+Return hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
+          Alt+Return hotkey-overlay-title="Open a Terminal: foot" { spawn ${terminal}; }
           Alt+O hotkey-overlay-title="Open an Application: rofi" { spawn "rofi" "-show" "drun"; }
           Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
           Alt+B hotkey-overlay-title="Open Browser: Firefox" { spawn "firefox"; }

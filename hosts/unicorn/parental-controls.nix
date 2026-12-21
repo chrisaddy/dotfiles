@@ -12,9 +12,10 @@
 #   adult sites, proxies and VPNs, and forces SafeSearch on Google, Bing and
 #   DuckDuckGo and Restricted Mode on YouTube. The Wi-Fi network's DNS is
 #   ignored, and willa's own programs cannot reach another DNS server.
-# - Firefox: no private windows, no DNS over HTTPS (which would skip the
-#   filter), no proxy, no about:config, and no add-ons except uBlock
-#   Origin.
+# - Firefox: opens only the sites in `allowedSites` (YouTube Kids for now),
+#   which is also its start page. No private windows, no DNS over HTTPS
+#   (which would skip the filter), no proxy, no about:config, and no
+#   add-ons except uBlock Origin.
 #
 # Not covered: willa can run any program Nix can fetch (`nix run`, which
 # the dev role needs), including another browser that does DNS over HTTPS.
@@ -44,6 +45,23 @@ let
       "3h"
     ];
   };
+
+  # The only sites Firefox opens, as match patterns (scheme://host/path,
+  # `*.` for subdomains). Everything else shows Firefox's "blocked" page.
+  # This filters pages and frames only: the video and image servers a site
+  # loads from need no entry.
+  allowedSites = [
+    # YouTube Kids. Its home page is Firefox's start page (below).
+    "https://youtubekids.com/*"
+    "https://*.youtubekids.com/*"
+    # Google sign-in, for the parent setup of YouTube Kids profiles.
+    "https://accounts.google.com/*"
+    "https://accounts.youtube.com/*"
+    # Her own files and local dev servers, for the dev role.
+    "file:///*"
+    "http://localhost/*"
+    "http://127.0.0.1/*"
+  ];
 
   pad = n: lib.fixedWidthString 2 "0" (toString n);
 
@@ -185,7 +203,20 @@ in
   '';
 
   # ── Firefox ──────────────────────────────────────────────────────────────
+  # The policies are system-wide, so the allowlist also applies to
+  # hyperprior's Firefox on this machine.
   programs.firefox.policies = {
+    WebsiteFilter = {
+      Block = [ "<all_urls>" ];
+      Exceptions = allowedSites;
+    };
+    Homepage = {
+      URL = "https://www.youtubekids.com/";
+      StartPage = "homepage";
+      Locked = true;
+    };
+    # New tabs are blank rather than showing links she cannot open.
+    NewTabPage = false;
     DisablePrivateBrowsing = true;
     DNSOverHTTPS = {
       Enabled = false;
