@@ -254,6 +254,10 @@
           Alt+Shift+p { screenshot; }
           Ctrl+Print { screenshot-screen; }
           Alt+Print { screenshot-window; }
+          // Screen recording (screencap, from hosts/common/desktops.nix): press
+          // again to stop and save to ~/Videos/Recordings.
+          Alt+Shift+R { spawn "screencap" "rec"; }
+          Ctrl+Alt+Shift+R { spawn "screencap" "rec" "region"; }
 
           Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 

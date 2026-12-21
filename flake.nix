@@ -27,6 +27,12 @@
       url = "github:zhaofengli/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Terminal-first Wayland compositor, a greetd session on thunk; built by
+    # pkgs/ratspace from this source (no flake upstream).
+    ratspace = {
+      url = "github:orhun/ratspace";
+      flake = false;
+    };
   };
 
   outputs =
@@ -39,6 +45,7 @@
       bolt,
       autolith,
       colmena,
+      ratspace,
       ...
     }:
     let
@@ -93,6 +100,11 @@
       ];
     in
     {
+      # Packages that are not in nixpkgs, as pkgs.<name>.
+      overlays.default = final: _: {
+        ratspace = final.callPackage ./pkgs/ratspace { src = ratspace; };
+      };
+
       # `nix run .#colmena -- apply` deploys all io hosts; `--on io2` picks one.
       packages = forAllSystems (system: {
         colmena = colmena.packages.${system}.colmena;
@@ -157,6 +169,7 @@
       nixosConfigurations.thunk = nixpkgs.lib.nixosSystem {
         modules = [
           ./hosts/thunk/configuration.nix
+          { nixpkgs.overlays = [ self.overlays.default ]; }
           home-manager.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;

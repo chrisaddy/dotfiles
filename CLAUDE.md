@@ -30,7 +30,7 @@ all roles, for user `hyperprior`. The login shell stays
 zsh so `ssh host "a && b"` works; SSH is key-only and wheel has passwordless
 sudo.
 
-`hosts/common/desktops.nix` adds niri and Hyprland (through UWSM) and runs
+`hosts/common/desktops.nix` adds niri, Hyprland (through UWSM) and ratspace, and runs
 greetd/tuigreet on tty1, which lists every installed Wayland session: F3 picks
 one and the greeter remembers it. Any NixOS desktop host can import it;
 `desktops.defaultSession` sets the session used before one is remembered, and
@@ -41,6 +41,24 @@ Waybar is one systemd service for all sessions: it starts with
 `~/.config/waybar/<session>.json`, chosen by which compositor socket is live.
 Hyprland 0.53+ reads Lua, so `home/programs/hyprland.nix` writes
 `hypr/hyprland.lua`; check it with `Hyprland --verify-config -c <file>`.
+
+ratspace (github:orhun/ratspace, the `ratspace` flake input) is not in
+nixpkgs: `pkgs/ratspace` builds it with the `tty` feature, and the flake's
+`overlays.default` adds it as `pkgs.ratspace` (thunk applies it). The
+session runs `ratspace --tty` straight on the VT. It has its own i3bar-protocol
+bar (i3status), so waybar and the wallpaper do not run in it. Upstream reads
+its config from a path fixed at build time; `pkgs/ratspace/xdg-config.patch`
+changes that to `~/.config/ratspace/ratspace.toml`, which
+`home/programs/ratspace.nix` writes from upstream's defaults plus overrides.
+`desktops.ratspace.enable = false` removes it.
+
+Screenshots and recordings go through `screencap` (in `desktops.nix`):
+`screencap shot [region]` and `screencap rec [region]`, where running `rec`
+again stops it. It uses gpu-screen-recorder, which captures through KMS and
+so works in ratspace too, where grim and wf-recorder cannot. Recordings run in
+the background and a waybar module (signal 9) shows them. niri binds
+Alt+Shift+R (Ctrl+Alt+Shift+R for a region) and keeps its own screenshot UI.
+Hyprland binds the same keys, plus Print and Alt+Shift+P for screenshots.
 
 The default session on thunk is niri; Hyprland is one F3 away in the
 greeter. Emacs is `emacs-pgtk` on this host (every session is Wayland-only)
@@ -112,9 +130,11 @@ darwin/
   kanata.nix           # Home-row mods (kanata + Karabiner DriverKit driver)
 hosts/
   thunk/               # NixOS home server (configuration + hardware-configuration)
-  common/desktops.nix  # niri + Hyprland + greetd session picker (NixOS desktops)
+  common/desktops.nix  # niri + Hyprland + ratspace + greetd session picker (NixOS desktops)
   io/common.nix        # Shared config of the io model servers (colmena)
   io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration
+pkgs/
+  ratspace/            # ratspace (not in nixpkgs), exposed by overlays.default
 home/
   default.nix          # Entry point: picks the role modules
   roles/               # base, dev, workstation, desktop (see Home Manager roles)
@@ -128,6 +148,7 @@ home/
     lazygit.nix        # Lazygit TUI
     neovim.nix         # Neovim via nixvim
     niri.nix           # Niri compositor (Linux, gui only)
+    ratspace.nix       # ratspace config + i3status bar (NixOS hosts with desktops.nix)
     nushell.nix        # Nushell (login shell; workstation role)
     rofi.nix           # rofi theme (Linux, gui only; matches waybar)
     scripts.nix        # `upd`, `exevm`, `swagger` binaries

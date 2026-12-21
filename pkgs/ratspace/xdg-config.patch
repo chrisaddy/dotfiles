@@ -1,0 +1,42 @@
+diff --git a/src/config.rs b/src/config.rs
+index 3ad3d3d..b357957 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -5,8 +5,17 @@ use serde::Deserialize;
+ 
+ use crate::multiplexer::MultiplexerAction;
+ 
+-/// Path to the editable configuration file in the project checkout.
+-const CONFIG_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/config/ratspace.toml");
++/// Path to the editable configuration file: $XDG_CONFIG_HOME/ratspace/ratspace.toml,
++/// else ~/.config/ratspace/ratspace.toml.
++fn config_path() -> String {
++    match std::env::var("XDG_CONFIG_HOME") {
++        Ok(dir) if !dir.is_empty() => format!("{dir}/ratspace/ratspace.toml"),
++        _ => format!(
++            "{}/.config/ratspace/ratspace.toml",
++            std::env::var("HOME").unwrap_or_default()
++        ),
++    }
++}
+ /// Embedded fallback configuration used when the editable file is missing.
+ const DEFAULT_CONFIG: &str = include_str!("../config/ratspace.toml");
+ 
+@@ -130,13 +139,14 @@ pub(crate) struct BindingList {
+ impl Config {
+     /// Loads the project configuration, falling back to its embedded copy.
+     pub(crate) fn load() -> Result<Self> {
+-        let contents = match fs::read_to_string(CONFIG_PATH) {
++        let config_path = config_path();
++        let contents = match fs::read_to_string(&config_path) {
+             Ok(contents) => contents,
+             Err(error) if error.kind() == std::io::ErrorKind::NotFound => DEFAULT_CONFIG.to_owned(),
+-            Err(error) => return Err(error).with_context(|| format!("read {CONFIG_PATH}")),
++            Err(error) => return Err(error).with_context(|| format!("read {config_path}")),
+         };
+ 
+-        toml::from_str(&contents).with_context(|| format!("parse {CONFIG_PATH}"))
++        toml::from_str(&contents).with_context(|| format!("parse {config_path}"))
+     }
+ }
+ 

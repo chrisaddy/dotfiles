@@ -87,7 +87,7 @@ let
     height = 42;
     spacing = 6;
     modules-center = [ "clock" ];
-    modules-right = [ "custom/music" "cpu" "memory" ]
+    modules-right = [ "custom/recording" "custom/music" "cpu" "memory" ]
       ++ lib.optional mullvad "custom/vpn"
       ++ [ "network" "wireplumber" "battery" ];
 
@@ -110,6 +110,20 @@ let
       interval = "once";
       signal = 8;
       max-length = 50;
+      tooltip = false;
+    };
+    # A running screencap recording (hosts/common/desktops.nix), which sends
+    # signal 9 when one starts or stops. No output hides it; click to stop.
+    "custom/recording" = {
+      exec = toString (pkgs.writeShellScript "waybar-recording" ''
+        pid="''${XDG_RUNTIME_DIR:-/tmp}/screencap.pid"
+        if [ -f "$pid" ] && kill -0 "$(head -n1 "$pid")" 2>/dev/null; then
+          echo "●  REC"
+        fi
+      '');
+      interval = "once";
+      signal = 9;
+      on-click = "screencap stop";
       tooltip = false;
     };
     cpu = {
@@ -166,7 +180,7 @@ in
       window#waybar label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
       .modules-left { margin-left: 12px; }
       .modules-right { margin-right: 12px; }
-      #custom-host, #custom-music, #custom-vpn, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
+      #custom-host, #custom-music, #custom-recording, #custom-vpn, #workspaces, #clock, #cpu, #memory, #network, #wireplumber, #battery {
         margin: 5px 0;
         padding: 0 12px;
         background: rgba(36, 40, 59, 0.76);
@@ -191,6 +205,7 @@ in
       }
       #clock { color: #c0caf5; padding: 0 18px; }
       #custom-music { color: #9ece6a; }
+      #custom-recording { color: #f7768e; }
       #cpu { color: #ff9e64; }
       #memory { color: #bb9af7; }
       #network { color: #7dcfff; }

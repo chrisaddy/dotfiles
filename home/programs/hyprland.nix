@@ -86,7 +86,13 @@ in
       hl.bind("ALT + S", hl.dsp.workspace.toggle_special("hidden"))
       hl.bind("ALT + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden", follow = false }))
       hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
-      hl.bind("ALT + SHIFT + P", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
+      -- screencap is from hosts/common/desktops.nix. Screenshots go to
+      -- ~/Pictures/Screenshots and the clipboard; recordings go to
+      -- ~/Videos/Recordings, and the same key stops them.
+      hl.bind("ALT + SHIFT + P", hl.dsp.exec_cmd("screencap shot region"))
+      hl.bind("Print", hl.dsp.exec_cmd("screencap shot"))
+      hl.bind("ALT + SHIFT + R", hl.dsp.exec_cmd("screencap rec"))
+      hl.bind("CTRL + ALT + SHIFT + R", hl.dsp.exec_cmd("screencap rec region"))
 
       local directions = { H = "left", J = "down", K = "up", L = "right" }
       local arrows = { left = "left", down = "down", up = "up", right = "right" }

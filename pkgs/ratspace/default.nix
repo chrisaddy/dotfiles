@@ -1,0 +1,76 @@
+# ratspace (https://github.com/orhun/ratspace): a terminal-first Wayland
+# compositor with a built-in multiplexer. Not in nixpkgs; the source is the
+# `ratspace` flake input (`nix flake update ratspace` moves it).
+#
+# Built with the `tty` feature, so `ratspace --tty` runs on a VT through
+# libseat/logind, which is how the greeter session starts it.
+{
+  lib,
+  rustPlatform,
+  pkg-config,
+  makeWrapper,
+  wayland,
+  libxkbcommon,
+  libinput,
+  libgbm,
+  libdrm,
+  seatd,
+  systemdLibs,
+  fontconfig,
+  libGL,
+  src,
+}:
+rustPlatform.buildRustPackage {
+  pname = "ratspace";
+  version = "0.1.0-unstable-${src.lastModifiedDate or "unknown"}";
+  inherit src;
+
+  cargoLock.lockFile = "${src}/Cargo.lock";
+
+  # Upstream reads the config from its own checkout (CARGO_MANIFEST_DIR),
+  # which is a build directory here; read ~/.config/ratspace instead.
+  patches = [ ./xdg-config.patch ];
+
+  buildFeatures = [ "tty" ];
+
+  nativeBuildInputs = [
+    pkg-config
+    makeWrapper
+  ];
+  buildInputs = [
+    wayland
+    libxkbcommon
+    libinput
+    libgbm
+    libdrm
+    seatd
+    systemdLibs
+    fontconfig
+  ];
+
+  # The tests open PTYs and fonts, which the sandbox lacks.
+  doCheck = false;
+
+  # EGL, libwayland and xkbcommon are loaded with dlopen at run time.
+  postFixup = ''
+    wrapProgram $out/bin/ratspace \
+      --prefix LD_LIBRARY_PATH : ${
+        lib.makeLibraryPath [
+          libGL
+          wayland
+          libxkbcommon
+        ]
+      }
+  '';
+
+  meta = {
+    description = "Terminal-first desktop environment with a built-in multiplexer";
+    homepage = "https://github.com/orhun/ratspace";
+    license = with lib.licenses; [
+      mit
+      asl20
+    ];
+    platforms = lib.platforms.linux;
+    mainProgram = "ratspace";
+  };
+}
