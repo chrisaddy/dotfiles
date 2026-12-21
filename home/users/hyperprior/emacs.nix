@@ -1112,7 +1112,7 @@ in
   # The frame parameters keep the first frame from being drawn with bars
   # that default.el then removes.
   home.file.".emacs.d/early-init.el".text = ''
-    ;;; early-init.el --- from home/programs/emacs.nix  -*- lexical-binding: t -*-
+    ;;; early-init.el --- from home/users/hyperprior/emacs.nix  -*- lexical-binding: t -*-
     (setq gc-cons-threshold most-positive-fixnum
           gc-cons-percentage 0.6)
     (push '(menu-bar-lines . 0) default-frame-alist)

@@ -12,8 +12,8 @@
 }:
 {
   imports = [
-    ../programs/emacs.nix
-    ../programs/neovim.nix
+    ../users/hyperprior/emacs.nix
+    ../users/hyperprior/neovim.nix
   ];
 
   home.packages =

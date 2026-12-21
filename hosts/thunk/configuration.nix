@@ -265,7 +265,7 @@
   desktops.wallpaper = ../../bg/a_motorcycle_parked_outside_a_restaurant.jpg;
 
   # Every session here is Wayland-only, so use the Wayland-native Emacs;
-  # home/programs/emacs.nix picks the plain build everywhere else.
+  # home/users/hyperprior/emacs.nix picks the plain build everywhere else.
   home-manager.users.hyperprior.programs.emacs.package = lib.mkForce pkgs.emacs-pgtk;
 
   # The NixOS release the machine was installed with; must match the

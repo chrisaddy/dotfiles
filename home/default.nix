@@ -8,6 +8,8 @@
 # - hyperprior: Chris's own layer: his editor configs, the AI agents, his
 #   work CLIs and scripts. Needs dev. On every machine of his; not for
 #   willa on unicorn.
+# - willa: Willa's own layer: her starter Emacs and Neovim configs
+#   (home/users/willa). Needs dev; not together with hyperprior.
 #
 # A server (the io hosts) has no roles beyond base.
 {
@@ -23,6 +25,7 @@ let
     "workstation"
     "desktop"
     "hyperprior"
+    "willa"
   ];
   unknown = lib.subtractLists known roles;
 in
@@ -41,6 +44,14 @@ in
     {
       assertion = lib.elem "hyperprior" roles -> lib.elem "dev" roles;
       message = "The hyperprior role needs the dev role.";
+    }
+    {
+      assertion = lib.elem "willa" roles -> lib.elem "dev" roles;
+      message = "The willa role needs the dev role.";
+    }
+    {
+      assertion = !(lib.elem "willa" roles && lib.elem "hyperprior" roles);
+      message = "The willa and hyperprior roles both configure Emacs and Neovim; pick one.";
     }
   ];
 

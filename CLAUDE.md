@@ -85,8 +85,8 @@ sudo nixos-rebuild switch --flake ~/dotfiles#unicorn
 ```
 
 Same desktops as thunk (`hosts/common/desktops.nix`), with two users:
-`willa` (Home Manager roles dev + desktop, no sudo; without the `hyperprior`
-role she has plain editors and no AI tools) and `hyperprior` (dev +
+`willa` (Home Manager roles dev + desktop + willa, no sudo: her own starter
+Emacs and Neovim configs and no AI tools) and `hyperprior` (dev +
 hyperprior, wheel, SSH key only; sshd allows no one else). Per-user roles come
 from `homeWithRoles` in `flake.nix`, because Home Manager's
 `extraSpecialArgs` are shared by all users of a host. `base.nix` sets
@@ -177,7 +177,10 @@ pkgs/
   ratspace/            # ratspace (not in nixpkgs), exposed by overlays.default
 home/
   default.nix          # Entry point: picks the role modules
-  roles/               # base, dev, workstation, desktop, hyperprior (see Home Manager roles)
+  roles/               # base, dev, workstation, desktop, hyperprior, willa (see Home Manager roles)
+  users/
+    hyperprior/        # Chris's emacs.nix and neovim.nix (nixvim); hyperprior role
+    willa/             # Willa's starter emacs.nix + init.el and neovim.nix; willa role
   programs/
     aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
@@ -185,7 +188,6 @@ home/
     helix.nix          # Helix editor
     hyprland.nix       # Hyprland (NixOS hosts with desktops.nix; Lua config)
     lazygit.nix        # Lazygit TUI
-    neovim.nix         # Neovim via nixvim (hyperprior role)
     ratspace.nix       # ratspace config + i3status bar (NixOS hosts with desktops.nix)
     nushell.nix        # Nushell (login shell; workstation role)
     rofi.nix           # rofi theme (Linux, gui only; matches waybar)
@@ -212,8 +214,11 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
 | `hyperprior` | Chris's layer: his Emacs and nixvim configs, AI agents (claude-code, omp, rtk, worktrunk, hunk, autolith), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |
+| `willa` | Willa's starter Emacs (`init.el`) and nixvim configs, built-in features only, for her to grow | willa on unicorn |
 
-- `workstation` and `hyperprior` need `dev`; assertions check it. An unknown role name
+- `workstation`, `hyperprior` and `willa` need `dev`, and `hyperprior` and
+  `willa` exclude each other (both configure the editors); assertions check
+  it. With `dev` and neither, Emacs and Neovim are plain. An unknown role name
   also fails evaluation.
 - Without `dev`, `EDITOR` is the system `vim`.
 - Anything AI-related goes in `hyperprior`, never `dev`: willa (unicorn)
@@ -221,7 +226,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 - `hasRole` is a module argument for gating details on a role. Use it, not
   the `roles` special argument, which one host's users share (unicorn).
 - `gui` (true with `desktop`) is a module argument for details inside a
-  module, such as the Dirvish previews in `emacs.nix`. WSL is the case of
+  module, such as the Dirvish previews in Chris's `emacs.nix`. WSL is the case of
   `workstation` without `desktop`: the full toolchain and no compositor.
 - Put a new program or package in the lowest role that needs it. A server
   must stay small.
@@ -271,7 +276,7 @@ OCaml is in the workstation role only, so not on `exedev@linux`.
 
 ### Emacs IDE support
 
-`home/programs/emacs.nix` sets up lsp-mode, Corfu, Flymake and dape for Rust,
+`home/users/hyperprior/emacs.nix` sets up lsp-mode, Corfu, Flymake and dape for Rust,
 Python, C, Haskell and Bend 2. Language servers come from PATH, not store paths,
 so a project's `.envrc` (applied per buffer by `envrc`) can swap in its own
 toolchain. Python uses basedpyright and ruff; C uses clangd; Haskell uses

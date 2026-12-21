@@ -199,7 +199,8 @@
 
       # Willa's ThinkPad: ratspace/Hyprland like thunk, with parental
       # controls (hosts/unicorn/parental-controls.nix). willa gets dev and
-      # desktop, without the hyperprior role: plain editors and no AI tools.
+      # desktop and her own willa role (starter editor configs), without the
+      # hyperprior role: no AI tools.
       # hyperprior, for maintenance over SSH, gets dev and hyperprior.
       nixosConfigurations.unicorn = nixpkgs.lib.nixosSystem {
         modules = [
@@ -212,6 +213,7 @@
             home-manager.users.willa = homeWithRoles [
               "dev"
               "desktop"
+              "willa"
             ];
             home-manager.users.hyperprior = homeWithRoles [
               "dev"
