@@ -82,8 +82,9 @@ sudo nixos-rebuild switch --flake ~/dotfiles#unicorn
 ```
 
 Same desktops as thunk (`hosts/common/desktops.nix`), with two users:
-`willa` (Home Manager roles dev + desktop, no sudo) and `hyperprior` (dev
-only, wheel, SSH key only; sshd allows no one else). Per-user roles come
+`willa` (Home Manager roles dev + desktop, no sudo; without the `hyperprior`
+role she has plain editors and no AI tools) and `hyperprior` (dev +
+hyperprior, wheel, SSH key only; sshd allows no one else). Per-user roles come
 from `homeWithRoles` in `flake.nix`, because Home Manager's
 `extraSpecialArgs` are shared by all users of a host. `base.nix` sets
 `home.username` with `mkDefault`, so the NixOS module's per-user value wins.
@@ -173,16 +174,15 @@ pkgs/
   ratspace/            # ratspace (not in nixpkgs), exposed by overlays.default
 home/
   default.nix          # Entry point: picks the role modules
-  roles/               # base, dev, workstation, desktop (see Home Manager roles)
+  roles/               # base, dev, workstation, desktop, hyperprior (see Home Manager roles)
   programs/
     aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
     foot.nix           # foot terminal (Linux, gui only; transparent background)
-    ghostty.nix        # Ghostty terminal (gui only)
     helix.nix          # Helix editor
     hyprland.nix       # Hyprland (NixOS hosts with desktops.nix; Lua config)
     lazygit.nix        # Lazygit TUI
-    neovim.nix         # Neovim via nixvim
+    neovim.nix         # Neovim via nixvim (hyperprior role)
     niri.nix           # Niri compositor (Linux, gui only)
     ratspace.nix       # ratspace config + i3status bar (NixOS hosts with desktops.nix)
     nushell.nix        # Nushell (login shell; workstation role)
@@ -206,13 +206,18 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | Role | Contents | Machines |
 |---|---|---|
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
-| `dev` | Neovim, Emacs, languages, claude-code, rtk, devenv (mise on WSL only) | exe.dev VMs and up |
+| `dev` | plain Neovim and Emacs, languages, devenv (mise on WSL only); no AI tools | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
+| `hyperprior` | Chris's layer: his Emacs and nixvim configs, AI agents (claude-code, omp, rtk, worktrunk, hunk, autolith), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |
 
-- `workstation` needs `dev`; an assertion checks it. An unknown role name
+- `workstation` and `hyperprior` need `dev`; assertions check it. An unknown role name
   also fails evaluation.
 - Without `dev`, `EDITOR` is the system `vim`.
+- Anything AI-related goes in `hyperprior`, never `dev`: willa (unicorn)
+  has `dev` without `hyperprior`, to learn to program without AI.
+- `hasRole` is a module argument for gating details on a role. Use it, not
+  the `roles` special argument, which one host's users share (unicorn).
 - `gui` (true with `desktop`) is a module argument for details inside a
   module, such as the Dirvish previews in `emacs.nix`. WSL is the case of
   `workstation` without `desktop`: the full toolchain and no compositor.

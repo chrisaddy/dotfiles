@@ -17,6 +17,9 @@
   ...
 }:
 
+let
+  hasHardwareConfig = builtins.pathExists ./hardware-configuration.nix;
+in
 {
   imports = [
     ../common/desktops.nix
@@ -25,11 +28,11 @@
     ./parental-controls.nix
   ]
   # Generated on the laptop; see the assertion below.
-  ++ lib.optional (builtins.pathExists ./hardware-configuration.nix) ./hardware-configuration.nix;
+  ++ lib.optional hasHardwareConfig ./hardware-configuration.nix;
 
   assertions = [
     {
-      assertion = config.fileSystems ? "/";
+      assertion = hasHardwareConfig;
       message = ''
         hosts/unicorn/hardware-configuration.nix is missing. On unicorn, run
         `nixos-generate-config --show-hardware-config`, save the output there
@@ -38,13 +41,17 @@
     }
   ];
 
+  # hardware-configuration.nix sets this too. Without that file, evaluation
+  # would stop here, before the assertion above could say what is missing.
+  nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   # Keep a few generations in the boot menu, so a bad switch is one reboot
   # away from undone even when hyperprior is not around.
   boot.loader.systemd-boot.configurationLimit = 10;
 
-  fileSystems."/".options = [ "noatime" ];
+  fileSystems = lib.mkIf hasHardwareConfig { "/".options = [ "noatime" ]; };
   boot.tmp.useTmpfs = true;
   systemd.services.nix-daemon.environment.TMPDIR = "/var/tmp";
 
