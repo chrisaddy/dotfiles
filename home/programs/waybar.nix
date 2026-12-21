@@ -63,18 +63,25 @@ let
       settings.format = "{name}";
       hostClick = "hyprctl dispatch workspace previous";
     };
+    # ratspace has no workspace protocol for waybar; its tabs are its own.
+    ratspace = {
+      module = null;
+      settings = { };
+      hostClick = null;
+    };
   };
   barFor = s: mainBar // {
-    modules-left = [ "custom/host" s.module ];
-    ${s.module} = s.settings;
-    "custom/host" = mainBar."custom/host" // { on-click = s.hostClick; };
-  };
+    modules-left = [ "custom/host" ] ++ lib.optional (s.module != null) s.module;
+    "custom/host" = mainBar."custom/host" // lib.optionalAttrs (s.hostClick != null) { on-click = s.hostClick; };
+  } // lib.optionalAttrs (s.module != null) { ${s.module} = s.settings; };
 
   # A stale HYPRLAND_INSTANCE_SIGNATURE can linger in the user manager from an
-  # earlier session, so test for a live socket; anything else is niri.
+  # earlier session, so test for a live socket. The ratspace session sets
+  # XDG_CURRENT_DESKTOP and unsets it on exit. Anything else is niri.
   waybarSession = pkgs.writeShellScript "waybar-session" ''
     hypr="''${XDG_RUNTIME_DIR:-}/hypr/''${HYPRLAND_INSTANCE_SIGNATURE:-none}/.socket.sock"
     if [ -S "$hypr" ]; then session=hyprland
+    elif [ "''${XDG_CURRENT_DESKTOP:-}" = ratspace ]; then session=ratspace
     else session=niri
     fi
     exec ${config.programs.waybar.package}/bin/waybar \
@@ -162,6 +169,7 @@ in
 {
   xdg.configFile."waybar/niri.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.niri); };
   xdg.configFile."waybar/hyprland.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.hyprland); };
+  xdg.configFile."waybar/ratspace.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.ratspace); };
 
   systemd.user.services.waybar.Service.ExecStart = lib.mkIf managed (lib.mkForce "${waybarSession}");
 

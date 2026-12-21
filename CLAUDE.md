@@ -45,8 +45,13 @@ Hyprland 0.53+ reads Lua, so `home/programs/hyprland.nix` writes
 ratspace (github:orhun/ratspace, the `ratspace` flake input) is not in
 nixpkgs: `pkgs/ratspace` builds it with the `tty` feature, and the flake's
 `overlays.default` adds it as `pkgs.ratspace` (thunk applies it). The
-session runs `ratspace --tty` straight on the VT. It has its own i3bar-protocol
-bar (i3status), so waybar and the wallpaper do not run in it. Upstream reads
+session runs `ratspace --tty` straight on the VT. Its start script waits for
+ratspace's socket and starts `ratspace-session.target`, which brings up
+`graphical-session.target` (waybar, with `waybar/ratspace.json`, and the
+wallpaper). ratspace does not reserve space for layer-shell bars, so waybar
+covers the top of the panes. Its own i3status bar shows while Alt+Shift is held.
+The build turns off tap-to-click: libinput 1.33's tap code aborts the
+compositor, as it would niri. Upstream reads
 its config from a path fixed at build time; `pkgs/ratspace/xdg-config.patch`
 changes that to `~/.config/ratspace/ratspace.toml`, which
 `home/programs/ratspace.nix` writes from upstream's defaults plus overrides.

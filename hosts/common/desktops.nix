@@ -16,13 +16,47 @@ let
 
   # ratspace has no session file or xkb settings of its own: it runs on the VT
   # through libseat/logind, and xkbcommon reads the layout from XKB_DEFAULT_*.
+  #
+  # It does not tell systemd it has started either. So this script waits for
+  # its Wayland socket, hands WAYLAND_DISPLAY to the user manager and starts
+  # ratspace-session.target, which pulls in graphical-session.target and with
+  # it waybar and the wallpaper, as niri and UWSM do. ratspace only gives
+  # WAYLAND_DISPLAY to its own panes.
   ratspaceSession =
     let
       start = pkgs.writeShellScript "ratspace-session" ''
         export XDG_CURRENT_DESKTOP=ratspace XDG_SESSION_DESKTOP=ratspace XDG_SESSION_TYPE=wayland
         export XKB_DEFAULT_LAYOUT=${lib.escapeShellArg config.services.xserver.xkb.layout}
         export XKB_DEFAULT_OPTIONS=${lib.escapeShellArg config.services.xserver.xkb.options}
-        exec ${lib.getExe pkgs.ratspace} --tty
+        unset WAYLAND_DISPLAY
+        PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.findutils config.systemd.package ]}:$PATH
+
+        runtime=''${XDG_RUNTIME_DIR:?}
+        marker=$(mktemp "$runtime/ratspace-start.XXXXXX")
+        ${lib.getExe pkgs.ratspace} --tty &
+        ratspace=$!
+
+        # A crashed session can leave a stale wayland-N behind, which ratspace
+        # then binds again, so look for a socket created after the marker.
+        for _ in $(seq 100); do
+          kill -0 "$ratspace" 2>/dev/null || break
+          socket=$(find "$runtime" -maxdepth 1 -name 'wayland-*' -type s -newer "$marker" -print -quit)
+          [ -n "$socket" ] && break
+          sleep 0.1
+        done
+        rm -f "$marker"
+
+        if [ -n "''${socket:-}" ]; then
+          export WAYLAND_DISPLAY=''${socket##*/}
+          systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+          systemctl --user start --no-block ratspace-session.target
+        fi
+
+        wait "$ratspace"
+        status=$?
+        systemctl --user stop ratspace-session.target graphical-session.target
+        systemctl --user unset-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+        exit "$status"
       '';
     in
     (pkgs.writeTextDir "share/wayland-sessions/ratspace.desktop" ''
@@ -192,6 +226,15 @@ in
         "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
         "--cmd ${cfg.defaultSession}"
       ];
+    };
+
+    # Started by the ratspace session script once ratspace has a socket.
+    systemd.user.targets.ratspace-session = lib.mkIf cfg.ratspace.enable {
+      description = "ratspace session";
+      bindsTo = [ "graphical-session.target" ];
+      wants = [ "graphical-session-pre.target" ];
+      after = [ "graphical-session-pre.target" ];
+      before = [ "graphical-session.target" ];
     };
 
     systemd.user.services.wallpaper = lib.mkIf (cfg.wallpaper != null) {
