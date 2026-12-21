@@ -52,7 +52,9 @@ ratspace's socket and starts `ratspace-session.target`, which brings up
 `graphical-session.target` (waybar, with `waybar/ratspace.json`, and the
 wallpaper). Its own i3status bar shows while Alt+Shift is held. The build
 turns off tap-to-click (libinput 1.33's tap code aborts the compositor;
-hyprland.nix turns it off too) and carries `panel-room-and-app-input.patch`: panes are laid out
+hyprland.nix turns it off too) and carries more patches. `exec-binding.patch` adds an `Exec` action: a
+binding with `command = [ ... ]` runs it in the background, and its windows
+open in the active pane. `panel-room-and-app-input.patch`: panes are laid out
 below a top bar's exclusive zone, clicks reach app windows where they are
 drawn (upstream skipped the fit-into-pane transform, so Firefox links missed),
 and apps are told they are tiled and focused. The greeter entry runs

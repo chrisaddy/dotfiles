@@ -6,6 +6,12 @@
 # replaces upstream's whole `keys` list, so a binding list given here must be
 # complete. The leader is Alt: Alt+n new pane, Alt+t new tab, Alt+Space the
 # zoomable "space" of panes, Alt+Shift shows the bar.
+#
+# pkgs/ratspace adds an `Exec` action, which runs a program in the background;
+# its windows open in the active pane. In multiplexer.keys:
+#   { key = "o"; action = "Exec"; command = [ "foot" ]; }
+# A command is a program and its arguments, not a shell line: use
+# [ "sh" "-c" "..." ] for pipes or `~`.
 args@{
   pkgs,
   lib,
@@ -47,7 +53,7 @@ lib.mkIf enabled {
       };
       bindings = {
         leader = "alt";
-        space = [
+        space.keys = [
           {
             key = "0";
             action = "ResetView";
@@ -89,7 +95,7 @@ lib.mkIf enabled {
           # { key = "k"; with = "shift"; action = "MoveUp"; }
           # { key = "j"; with = "shift"; action = "MoveDown"; }
         ];
-        resize = [
+        resize.keys = [
           {
             key = "Escape";
             action = "ExitResize";
@@ -131,7 +137,7 @@ lib.mkIf enabled {
             action = "ResizeDown";
           }
         ];
-        multiplexer = [
+        multiplexer.keys = [
           {
             key = "Enter";
             action = "NewPane";
