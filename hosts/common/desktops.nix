@@ -24,7 +24,7 @@ let
   # WAYLAND_DISPLAY to its own panes.
   ratspaceSession =
     let
-      start = pkgs.writeShellScript "ratspace-session" ''
+      start = pkgs.writeShellScriptBin "ratspace-session" ''
         export XDG_CURRENT_DESKTOP=ratspace XDG_SESSION_DESKTOP=ratspace XDG_SESSION_TYPE=wayland
         export XKB_DEFAULT_LAYOUT=${lib.escapeShellArg config.services.xserver.xkb.layout}
         export XKB_DEFAULT_OPTIONS=${lib.escapeShellArg config.services.xserver.xkb.options}
@@ -63,12 +63,16 @@ let
       [Desktop Entry]
       Name=ratspace
       Comment=Terminal-first desktop with a built-in multiplexer
-      Exec=${start}
+      Exec=/run/current-system/sw/bin/ratspace-session
       Type=Application
       DesktopNames=ratspace
     '')
     // {
       providedSessions = [ "ratspace" ];
+      # The greeter keeps the session list it started with until greetd
+      # restarts, so Exec names the stable profile path: a switch then reaches
+      # the next login without a reboot.
+      inherit start;
     };
 
   # gpu-screen-recorder captures from the GPU (KMS), so it works in every
@@ -205,7 +209,8 @@ in
       wl-clipboard
       xwayland-satellite
       screencap
-    ];
+    ]
+    ++ lib.optional cfg.ratspace.enable ratspaceSession.start;
     security.pam.services.swaylock = { };
 
     # Screenshots and screen recording: `screencap` (above), bound to keys in

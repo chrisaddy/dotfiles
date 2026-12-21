@@ -48,10 +48,14 @@ nixpkgs: `pkgs/ratspace` builds it with the `tty` feature, and the flake's
 session runs `ratspace --tty` straight on the VT. Its start script waits for
 ratspace's socket and starts `ratspace-session.target`, which brings up
 `graphical-session.target` (waybar, with `waybar/ratspace.json`, and the
-wallpaper). ratspace does not reserve space for layer-shell bars, so waybar
-covers the top of the panes. Its own i3status bar shows while Alt+Shift is held.
-The build turns off tap-to-click: libinput 1.33's tap code aborts the
-compositor, as it would niri. Upstream reads
+wallpaper). Its own i3status bar shows while Alt+Shift is held. The build
+turns off tap-to-click (libinput 1.33's tap code aborts the compositor, as it
+would niri) and carries `panel-room-and-app-input.patch`: panes are laid out
+below a top bar's exclusive zone, clicks reach app windows where they are
+drawn (upstream skipped the fit-into-pane transform, so Firefox links missed),
+and apps are told they are tiled and focused. The greeter entry runs
+`/run/current-system/sw/bin/ratspace-session`, so a switch reaches the next
+login without restarting greetd. Upstream reads
 its config from a path fixed at build time; `pkgs/ratspace/xdg-config.patch`
 changes that to `~/.config/ratspace/ratspace.toml`, which
 `home/programs/ratspace.nix` writes from upstream's defaults plus overrides.
