@@ -22,7 +22,12 @@ lib.mkIf enabled {
       # Upstream's sizes suit a HiDPI screen; ratspace does no output
       # scaling, and thunk is 1080p. Alt+= / Alt+- change it live.
       font.size = 20.0;
-      pointer.cursor_size = 24;
+      # The greeter session does not get XCURSOR_THEME from Home Manager, so
+      # name the theme (home.pointerCursor in roles/desktop.nix installs it).
+      pointer = {
+        cursor_theme = "Adwaita";
+        cursor_size = 24;
+      };
       bar = {
         command = [ (lib.getExe pkgs.i3status) ];
         font_size = 16.0;

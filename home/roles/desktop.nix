@@ -50,6 +50,18 @@ in
     BROWSER = "firefox";
   };
 
+  # A cursor theme for every Linux session. niri and Hyprland fall back to a
+  # built-in cursor, but ratspace has none and stops at login without one.
+  # This links Adwaita into ~/.icons (default/ inherits it) and sets
+  # XCURSOR_THEME, and GTK apps use it too.
+  home.pointerCursor = lib.mkIf isLinux {
+    enable = true;
+    package = pkgs.adwaita-icon-theme;
+    name = "Adwaita";
+    size = 24;
+    gtk.enable = true;
+  };
+
   xdg.mimeApps = lib.mkIf isLinux {
     enable = true;
     defaultApplications = lib.genAttrs [
