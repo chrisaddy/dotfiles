@@ -90,6 +90,17 @@
               ;
           };
         };
+      # ./home for one user of a NixOS host with several users. Home Manager's
+      # extraSpecialArgs are shared by every user of the host, so this passes
+      # this user's own `roles` to home/default.nix (the only module that
+      # reads it). setFunctionArgs keeps the argument names the module system
+      # looks at to pass pkgs, lib and the rest.
+      homeWithRoles =
+        roles:
+        let
+          home = import ./home;
+        in
+        nixpkgs.lib.setFunctionArgs (args: home (args // { inherit roles; })) (builtins.functionArgs home);
       # CPU-only model servers, deployed with colmena over Tailscale. io1 is
       # the head (nginx). To grow the cluster, add a name here, a hosts/<name>/
       # directory and a nixosConfigurations line below; see hosts/io/common.nix.
@@ -178,6 +189,34 @@
             home-manager.extraSpecialArgs = {
               username = "hyperprior";
               roles = allRoles;
+              windowsProfile = null;
+              inherit nixvim bolt autolith;
+            };
+          }
+        ];
+      };
+
+      # Willa's ThinkPad: niri/Hyprland/ratspace like thunk, with parental
+      # controls (hosts/unicorn/parental-controls.nix). willa gets dev and
+      # desktop; hyperprior, for maintenance over SSH, gets dev only.
+      nixosConfigurations.unicorn = nixpkgs.lib.nixosSystem {
+        modules = [
+          ./hosts/unicorn/configuration.nix
+          { nixpkgs.overlays = [ self.overlays.default ]; }
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.users.willa = homeWithRoles [
+              "dev"
+              "desktop"
+            ];
+            home-manager.users.hyperprior = homeWithRoles [ "dev" ];
+            home-manager.extraSpecialArgs = {
+              # base.nix's fallback only: the NixOS module sets each user's
+              # home.username and home.homeDirectory itself.
+              username = "willa";
+              roles = [ ];
               windowsProfile = null;
               inherit nixvim bolt autolith;
             };

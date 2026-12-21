@@ -75,6 +75,29 @@ and runs as Home Manager's `emacs.service`, as everywhere else.
 `nixos-rebuild switch` neither starts greetd nor restarts a running
 session: reboot, or log out, to pick up changes to it.
 
+### NixOS (`unicorn`, Willa's ThinkPad)
+```bash
+# On unicorn, as hyperprior (over SSH: hyperprior@unicorn.tail27c5.ts.net)
+sudo nixos-rebuild switch --flake ~/dotfiles#unicorn
+```
+
+Same desktops as thunk (`hosts/common/desktops.nix`), with two users:
+`willa` (Home Manager roles dev + desktop, no sudo) and `hyperprior` (dev
+only, wheel, SSH key only; sshd allows no one else). Per-user roles come
+from `homeWithRoles` in `flake.nix`, because Home Manager's
+`extraSpecialArgs` are shared by all users of a host. `base.nix` sets
+`home.username` with `mkDefault`, so the NixOS module's per-user value wins.
+`hardware-configuration.nix` is generated on the laptop and committed; until
+then evaluation stops at an assertion that names it.
+
+`hosts/unicorn/parental-controls.nix` applies to willa only: pam_time login
+hours (on `login`, which greetd includes), a Timekpr-nExT daily allowance
+(written by the `timekpr-limits-willa` service from `limits` at the top of
+the file), CleanBrowsing Family DNS through resolved with NetworkManager's
+DNS ignored, firewall rules that stop her processes reaching any other DNS
+server, and Firefox policies (no private windows, DoH, proxy or add-ons
+except uBlock Origin). She can still `nix run` another browser.
+
 ### io hosts (`io1`, `io2`, `io3`, colmena)
 ```bash
 # From the Mac: deploy all io hosts, or only some of them
@@ -139,6 +162,7 @@ darwin/
   kanata.nix           # Home-row mods (kanata + Karabiner DriverKit driver)
 hosts/
   thunk/               # NixOS home server (configuration + hardware-configuration)
+  unicorn/             # Willa's ThinkPad (configuration + parental-controls)
   common/desktops.nix  # niri + Hyprland + ratspace + greetd session picker (NixOS desktops)
   io/common.nix        # Shared config of the io model servers (colmena)
   io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration

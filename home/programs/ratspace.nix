@@ -32,6 +32,20 @@ lib.mkIf enabled {
         command = [ (lib.getExe pkgs.i3status) ];
         font_size = 16.0;
       };
+      bindings = {
+        leader = "alt";
+        multiplexer = [
+          {
+            key = "Enter";
+            action = "NewPane";
+          }
+        ];
+      };
+      compositor = {
+        style = {
+          border = "rounded";
+        };
+      };
     }
   );
 
