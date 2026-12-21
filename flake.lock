@@ -314,7 +314,8 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_2",
         "nixvim": "nixvim",
-        "ratspace": "ratspace"
+        "ratspace": "ratspace",
+        "willa-dotfiles": "willa-dotfiles"
       }
     },
     "stable": {
@@ -363,6 +364,29 @@
         "ref": "future-26.11",
         "repo": "default",
         "type": "github"
+      }
+    },
+    "willa-dotfiles": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nixvim": [
+          "nixvim"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797883102,
+        "narHash": "sha256-UKd7t6NwTLoN4Ru4S099UeEJGUT+WZUUoJt1bIVtFds=",
+        "ref": "refs/heads/main",
+        "rev": "043acfa1b268f5e98356fe54281258553bcc4704",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github.com/chrisaddy/willa-dotfiles"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/chrisaddy/willa-dotfiles"
       }
     }
   },

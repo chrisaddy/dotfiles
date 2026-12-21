@@ -33,6 +33,14 @@
       url = "github:orhun/ratspace";
       flake = false;
     };
+    # Willa's own dotfiles (private): her Home Manager module, loaded by the
+    # willa role on unicorn. git+ssh so the fetch uses your GitHub SSH key.
+    # Her changes arrive with `nix flake update willa-dotfiles`.
+    willa-dotfiles = {
+      url = "git+ssh://git@github.com/chrisaddy/willa-dotfiles";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixvim.follows = "nixvim";
+    };
   };
 
   outputs =
@@ -46,6 +54,7 @@
       autolith,
       colmena,
       ratspace,
+      willa-dotfiles,
       ...
     }:
     let
@@ -225,7 +234,12 @@
               username = "willa";
               roles = [ ];
               windowsProfile = null;
-              inherit nixvim bolt autolith;
+              inherit
+                nixvim
+                bolt
+                autolith
+                willa-dotfiles
+                ;
             };
           }
         ];

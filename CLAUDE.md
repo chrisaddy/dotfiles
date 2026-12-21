@@ -80,13 +80,23 @@ session: reboot, or log out, to pick up changes to it.
 
 ### NixOS (`unicorn`, Willa's ThinkPad)
 ```bash
-# On unicorn, as hyperprior (over SSH: hyperprior@unicorn.tail27c5.ts.net)
-sudo nixos-rebuild switch --flake ~/dotfiles#unicorn
+# From thunk or the Mac: -A forwards your SSH agent, which fetches the
+# private willa-dotfiles input. --sudo evaluates as hyperprior (whose agent
+# can reach GitHub) and only activates as root.
+ssh -A hyperprior@unicorn.tail27c5.ts.net
+nixos-rebuild switch --flake ~/dotfiles#unicorn --sudo
+
+# Bring in Willa's latest commits: review, then lock and switch
+nix flake update willa-dotfiles
 ```
 
 Same desktops as thunk (`hosts/common/desktops.nix`), with two users:
 `willa` (Home Manager roles dev + desktop + willa, no sudo: her own starter
-Emacs and Neovim configs and no AI tools) and `hyperprior` (dev +
+Emacs and Neovim configs and no AI tools). Her configs live in her own private repo,
+`chrisaddy/willa-dotfiles`, a flake exporting `homeModules.default` that
+the `willa` role imports; `flake.lock` pins it, so her pushes reach the
+laptop only through `nix flake update willa-dotfiles`. Only unicorn passes
+`willa-dotfiles` in `extraSpecialArgs`. The other user is `hyperprior` (dev +
 hyperprior, wheel, SSH key only; sshd allows no one else). Per-user roles come
 from `homeWithRoles` in `flake.nix`, because Home Manager's
 `extraSpecialArgs` are shared by all users of a host. `base.nix` sets
@@ -180,7 +190,6 @@ home/
   roles/               # base, dev, workstation, desktop, hyperprior, willa (see Home Manager roles)
   users/
     hyperprior/        # Chris's emacs.nix and neovim.nix (nixvim); hyperprior role
-    willa/             # Willa's starter emacs.nix + init.el and neovim.nix; willa role
   programs/
     aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
@@ -214,7 +223,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
 | `hyperprior` | Chris's layer: his Emacs and nixvim configs, AI agents (claude-code, omp, rtk, worktrunk, hunk, autolith), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |
-| `willa` | Willa's starter Emacs (`init.el`) and nixvim configs, built-in features only, for her to grow | willa on unicorn |
+| `willa` | Willa's own repo (github:chrisaddy/willa-dotfiles, private; the `willa-dotfiles` input): her Emacs (`init.el`) and nixvim configs | willa on unicorn |
 
 - `workstation`, `hyperprior` and `willa` need `dev`, and `hyperprior` and
   `willa` exclude each other (both configure the editors); assertions check

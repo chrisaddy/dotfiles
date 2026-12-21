@@ -8,8 +8,8 @@
 # - hyperprior: Chris's own layer: his editor configs, the AI agents, his
 #   work CLIs and scripts. Needs dev. On every machine of his; not for
 #   willa on unicorn.
-# - willa: Willa's own layer: her starter Emacs and Neovim configs
-#   (home/users/willa). Needs dev; not together with hyperprior.
+# - willa: Willa's own layer: her starter Emacs and Neovim configs, from
+#   her own repo (the willa-dotfiles input). Needs dev; not with hyperprior.
 #
 # A server (the io hosts) has no roles beyond base.
 {
