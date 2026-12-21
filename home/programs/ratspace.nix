@@ -139,6 +139,12 @@ lib.mkIf enabled {
         ];
         multiplexer.keys = [
           {
+
+            key = "o";
+            action = "Exec";
+            command = [ "foot" ];
+          }
+          {
             key = "Enter";
             action = "NewPane";
           }
