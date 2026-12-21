@@ -31,6 +31,15 @@ rustPlatform.buildRustPackage {
   # which is a build directory here; read ~/.config/ratspace instead.
   patches = [ ./xdg-config.patch ];
 
+  # Upstream turns on tap-to-click for every touchpad, and libinput 1.33's tap
+  # code aborts the compositor (assertion in tp_tap_handle_state) when a palm
+  # rests on the touchpad edge, which logs you out. niri.nix leaves tapping off
+  # for the same reason. Click with the touchpad button instead.
+  postPatch = ''
+    substituteInPlace src/output/tty.rs \
+      --replace-fail 'config_tap_set_enabled(true)' 'config_tap_set_enabled(false)'
+  '';
+
   buildFeatures = [ "tty" ];
 
   nativeBuildInputs = [
