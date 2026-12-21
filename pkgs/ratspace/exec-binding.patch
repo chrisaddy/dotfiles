@@ -1,0 +1,153 @@
+diff --git a/src/compositor/input.rs b/src/compositor/input.rs
+index 06eacd3..c59b050 100644
+--- a/src/compositor/input.rs
++++ b/src/compositor/input.rs
+@@ -12,6 +12,8 @@ pub(super) struct KeyBinding {
+     pub(super) modifiers: KeyModifiers,
+     /// Action invoked by the key combination.
+     pub(super) action: MultiplexerAction,
++    /// Program and arguments run by an `Exec` binding; empty for other actions.
++    pub(super) command: Vec<String>,
+ }
+ 
+ /// Parses the configured multiplexer bindings and rejects unknown keys or modifiers.
+@@ -41,6 +43,15 @@ pub(super) fn resolve_bindings(
+             parse_modifiers(&binding.with)
+                 .with_context(|| format!("invalid modifiers for key {:?}", binding.key))?
+         };
++        match (binding.action, binding.command.is_empty()) {
++            (MultiplexerAction::Exec, true) => {
++                bail!("Exec binding for {:?} needs a command", binding.key)
++            }
++            (MultiplexerAction::Exec, false) | (_, true) => {}
++            (action, false) => {
++                bail!("binding for {:?}: only Exec takes a command, not {action:?}", binding.key)
++            }
++        }
+         let modifiers = modifiers | additional_modifiers;
+ 
+         if resolved
+@@ -54,6 +65,7 @@ pub(super) fn resolve_bindings(
+             key,
+             modifiers,
+             action: binding.action,
++            command: binding.command.clone(),
+         });
+     }
+     Ok(resolved)
+@@ -220,11 +232,13 @@ mod tests {
+             key: KeyCode::Char('r'),
+             modifiers: leader,
+             action: MultiplexerAction::ResizeMode,
++            command: Vec::new(),
+         }];
+         let resize = [KeyBinding {
+             key: KeyCode::Char('h'),
+             modifiers: KeyModifiers::NONE,
+             action: MultiplexerAction::ResizeLeft,
++            command: Vec::new(),
+         }];
+         assert_eq!(
+             resize_mode_action(KeyCode::Char('r'), leader, leader, toggle.iter(), &resize),
+diff --git a/src/compositor/state/focus.rs b/src/compositor/state/focus.rs
+index be2bd26..0c2fcf4 100644
+--- a/src/compositor/state/focus.rs
++++ b/src/compositor/state/focus.rs
+@@ -147,6 +147,7 @@ impl State {
+         let keyboard = self.seat.get_keyboard().expect("keyboard was created");
+         // Defer focus changes until Smithay finishes dispatching the key event.
+         let mut binding_action = None;
++        let mut exec_command = Vec::new();
+         let mut vt_switch = None;
+         keyboard.input::<(), _>(
+             self,
+@@ -296,7 +297,12 @@ impl State {
+                             .find(|binding| {
+                                 binding.key == binding_key && binding.modifiers == event.modifiers
+                             })
+-                            .map(|binding| binding.action)
++                            .map(|binding| {
++                                if binding.action == MultiplexerAction::Exec {
++                                    exec_command = binding.command.clone();
++                                }
++                                binding.action
++                            })
+                     })
+                     .flatten();
+ 
+@@ -479,6 +485,7 @@ impl State {
+                     self.stop_with_error(error.context("toggle space fullscreen"));
+                 }
+             }
++            Some(MultiplexerAction::Exec) => self.spawn_command(&exec_command),
+             Some(MultiplexerAction::NewPane) => {
+                 if let Err(error) = self.split_active_pane() {
+                     self.stop_with_error(error.context("split terminal pane"));
+diff --git a/src/compositor/state/mod.rs b/src/compositor/state/mod.rs
+index bcd982c..ca1b5bf 100644
+--- a/src/compositor/state/mod.rs
++++ b/src/compositor/state/mod.rs
+@@ -546,6 +546,37 @@ impl State {
+         }
+     }
+ 
++    /// Runs an `Exec` binding's command with the panes' environment and
++    /// Wayland socket. A failure is logged and leaves the session running.
++    pub(super) fn spawn_command(&self, command: &[String]) {
++        use std::os::unix::process::CommandExt;
++
++        let Some((program, args)) = command.split_first() else {
++            return;
++        };
++        let child = std::process::Command::new(program)
++            .args(args)
++            .envs(&self.environment)
++            .env(crate::config::WAYLAND_DISPLAY, &self.socket_name)
++            .stdin(std::process::Stdio::null())
++            // Its own process group, so signals meant for the compositor
++            // do not reach it.
++            .process_group(0)
++            .spawn();
++        match child {
++            // Reap it when it exits, so no zombie is left behind.
++            Ok(mut child) => {
++                if let Err(error) = std::thread::Builder::new()
++                    .name("ratspace-exec".into())
++                    .spawn(move || child.wait())
++                {
++                    eprintln!("ratspace: cannot watch {program:?}: {error}");
++                }
++            }
++            Err(error) => eprintln!("ratspace: cannot run {program:?}: {error}"),
++        }
++    }
++
+     /// Sends an error to the event loop and stops further processing.
+     pub(crate) fn stop_with_error(&mut self, error: anyhow::Error) {
+         if self.failure.is_none() {
+diff --git a/src/config.rs b/src/config.rs
+index b357957..aaacf48 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -354,4 +354,7 @@ pub(crate) struct MultiplexerBinding {
+     pub(crate) with: String,
+     /// Action to invoke when this key combination is pressed.
+     pub(crate) action: MultiplexerAction,
++    /// Program and arguments run by the `Exec` action, such as `["foot"]`.
++    #[serde(default)]
++    pub(crate) command: Vec<String>,
+ }
+diff --git a/src/multiplexer/mod.rs b/src/multiplexer/mod.rs
+index 888bc9a..24db865 100644
+--- a/src/multiplexer/mod.rs
++++ b/src/multiplexer/mod.rs
+@@ -81,6 +81,9 @@ pub(crate) enum MultiplexerAction {
+     CycleLayout,
+     /// Toggle the active pane between tiled and floating placement.
+     ToggleFloatingPane,
++    /// Run the binding's `command` in the background. Its windows open in the
++    /// active pane.
++    Exec,
+ }
+ 
+ impl MultiplexerAction {

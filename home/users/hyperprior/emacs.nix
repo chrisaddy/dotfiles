@@ -448,7 +448,12 @@ in
           (kbd "f") #'dirvish-file-info-menu
           (kbd "s") #'dirvish-quicksort
           (kbd "N") #'dirvish-narrow
-          (kbd "M-t") #'dirvish-layout-toggle)))
+          (kbd "M-t") #'dirvish-layout-toggle
+          ;; Like oil in Neovim: M-o climbs one directory.
+          (kbd "M-o") #'dired-up-directory)))
+    ;; M-o in a file opens Dirvish on its directory, point on the file.
+    (with-eval-after-load 'evil
+      (define-key evil-normal-state-map (kbd "M-o") #'dired-jump))
     (load-theme 'tokyo-night t)
     ;; On terminal frames, let the terminal's own background show through
     ;; instead of the theme's. "unspecified-bg" is Emacs' name for the

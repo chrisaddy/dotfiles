@@ -39,6 +39,10 @@ rustPlatform.buildRustPackage {
     # - Sends tiled and activated states, so apps drop CSD shadows and draw
     #   themselves as focused.
     ./panel-room-and-app-input.patch
+    # Adds an `Exec` action: a binding with a `command` list runs it in the
+    # background, with the panes' environment, and its windows open in the
+    # active pane. Upstream bindings can only trigger built-in actions.
+    ./exec-binding.patch
   ];
 
   # Upstream turns on tap-to-click for every touchpad, and libinput 1.33's tap
