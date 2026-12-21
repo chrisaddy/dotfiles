@@ -1,6 +1,6 @@
 # Machines with a screen: GUI apps, the window manager and its bars. Each WM
 # module gates itself on the platform (AeroSpace and SketchyBar on macOS,
-# Niri, Hyprland and Waybar on Linux).
+# Hyprland, ratspace and Waybar on Linux).
 args@{
   pkgs,
   lib,
@@ -33,7 +33,6 @@ in
     ../programs/aerospace.nix
     ../programs/foot.nix
     ../programs/hyprland.nix
-    ../programs/niri.nix
     ../programs/ratspace.nix
     ../programs/rofi.nix
     ../programs/sketchybar.nix
@@ -56,7 +55,7 @@ in
     BROWSER = "firefox";
   };
 
-  # A cursor theme for every Linux session. niri and Hyprland fall back to a
+  # A cursor theme for every Linux session. Hyprland falls back to a
   # built-in cursor, but ratspace has none and stops at login without one.
   # This links Adwaita into ~/.icons (default/ inherits it) and sets
   # XCURSOR_THEME, and GTK apps use it too.

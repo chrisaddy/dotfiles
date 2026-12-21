@@ -5,8 +5,8 @@
 # - hyperprior: maintenance, mostly over SSH (key only, passwordless sudo),
 #   as on thunk. `sudo nixos-rebuild switch --flake ~/dotfiles#unicorn`.
 #
-# The desktop is the same as thunk's (../common/desktops.nix): niri by
-# default, Hyprland and ratspace one F3 away in the greeter. thunk's tuning
+# The desktop is the same as thunk's (../common/desktops.nix): ratspace by
+# default, Hyprland one F3 away in the greeter. thunk's tuning
 # that is specific to its hardware or to how Chris works (zen kernel and
 # sched_ext, the /etc overlay, keyd home-row mods, Mullvad, Syncthing, DLNA
 # ports) is left out.

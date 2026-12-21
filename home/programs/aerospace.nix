@@ -30,7 +30,7 @@ let
   };
 in
 {
-  # AeroSpace tiling window manager — macOS counterpart of niri. Started by a
+  # AeroSpace tiling window manager — macOS counterpart of Hyprland. Started by a
   # Home Manager launchd agent rather than its own start-at-login, which the
   # module forces off. Needs Accessibility permission on first launch.
   programs.aerospace = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {

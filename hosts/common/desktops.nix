@@ -1,8 +1,8 @@
-# Wayland sessions for a NixOS desktop: niri, Hyprland and ratspace, plus any other
+# Wayland sessions for a NixOS desktop: ratspace and Hyprland, plus any other
 # session a host enables. greetd/tuigreet on tty1 lists every
 # installed session; F3 picks one and --remember-session keeps the choice.
 #
-# The Home Manager side (niri.nix, hyprland.nix, waybar.nix, ratspace.nix)
+# The Home Manager side (hyprland.nix, waybar.nix, ratspace.nix)
 # reads osConfig, so importing this module is all a host needs. ratspace
 # comes from the flake's overlay (pkgs/ratspace), which the host must apply.
 {
@@ -20,7 +20,7 @@ let
   # It does not tell systemd it has started either. So this script waits for
   # its Wayland socket, hands WAYLAND_DISPLAY to the user manager and starts
   # ratspace-session.target, which pulls in graphical-session.target and with
-  # it waybar and the wallpaper, as niri and UWSM do. ratspace only gives
+  # it waybar and the wallpaper, as UWSM does for Hyprland. ratspace only gives
   # WAYLAND_DISPLAY to its own panes.
   ratspaceSession =
     let
@@ -97,7 +97,7 @@ let
              screencap rec [region]    record to ~/Videos/Recordings (with system audio);
                                        run it again, or screencap stop, to stop and save
              screencap stop
-      region asks for an area with slurp (niri and Hyprland; not ratspace).
+      region asks for an area with slurp (Hyprland; not ratspace).
       EOF
       }
 
@@ -171,7 +171,13 @@ in
   options.desktops = {
     defaultSession = lib.mkOption {
       type = lib.types.str;
-      default = "niri-session";
+      # ratspace when it is on, else Hyprland through UWSM.
+      default =
+        if cfg.ratspace.enable then
+          "/run/current-system/sw/bin/ratspace-session"
+        else
+          "uwsm start hyprland-uwsm.desktop";
+      defaultText = lib.literalExpression ''"/run/current-system/sw/bin/ratspace-session"'';
       example = "uwsm start hyprland-uwsm.desktop";
       description = "Command tuigreet runs before a session has been remembered.";
     };
@@ -188,8 +194,6 @@ in
   };
 
   config = {
-    programs.niri.enable = true;
-
     programs.hyprland = {
       enable = true;
       # Pick "Hyprland (uwsm-managed)" in the greeter. Plain "Hyprland" never
@@ -197,8 +201,7 @@ in
       withUWSM = true;
     };
 
-    # Launcher, locker, screenshots and media keys for the niri and Hyprland
-    # binds; xwayland-satellite runs X11 apps under niri.
+    # Launcher, locker, screenshots and media keys for the Hyprland binds.
     environment.systemPackages = with pkgs; [
       rofi
       swaylock
@@ -207,17 +210,16 @@ in
       slurp
       brightnessctl
       wl-clipboard
-      xwayland-satellite
       screencap
     ]
     ++ lib.optional cfg.ratspace.enable ratspaceSession.start;
     security.pam.services.swaylock = { };
 
     # Screenshots and screen recording: `screencap` (above), bound to keys in
-    # niri.nix and hyprland.nix. In ratspace, run it from a pane.
+    # hyprland.nix. In ratspace, run it from a pane.
     programs.gpu-screen-recorder.enable = true;
 
-    # Lists ratspace in the greeter's sessions next to niri and Hyprland.
+    # Lists ratspace in the greeter's sessions next to Hyprland.
     services.displayManager.sessionPackages = lib.mkIf cfg.ratspace.enable [ ratspaceSession ];
 
     services.greetd = {

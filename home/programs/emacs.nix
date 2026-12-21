@@ -10,7 +10,7 @@
 let
   # Where Waybar runs (hosts/common/desktops.nix), it shows the current track;
   # elsewhere the mode line does.
-  waybarMusic = lib.any (n: osConfig.programs.${n}.enable or false) [ "niri" "hyprland" ];
+  waybarMusic = lib.any (n: osConfig.programs.${n}.enable or false) [ "hyprland" ];
 
   # Runs only debugpy's adapter. The program itself runs under the project's
   # interpreter (dape's `:python`), which therefore needs no debugpy of its

@@ -1,5 +1,5 @@
 # rofi's look (Linux, desktop role). hosts/common/desktops.nix installs rofi
-# and the Hyprland and niri binds open it. The theme copies waybar's
+# and the Hyprland binds open it. The theme copies waybar's
 # (waybar.nix): Tokyo Night storm, translucent rounded pills, and the purple
 # accent of the active workspace for the selected entry.
 { pkgs, lib, ... }:

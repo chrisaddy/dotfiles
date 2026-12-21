@@ -17,7 +17,7 @@ sudo darwin-rebuild switch --flake ~/dotfiles#olympus-3
 sudo nh darwin switch ~/dotfiles
 ```
 
-### NixOS (`thunk`, niri + Hyprland)
+### NixOS (`thunk`, ratspace + Hyprland)
 ```bash
 # On thunk, from a clone of this repo
 sudo nixos-rebuild switch --flake ~/dotfiles#thunk
@@ -30,15 +30,17 @@ all roles, for user `hyperprior`. The login shell stays
 zsh so `ssh host "a && b"` works; SSH is key-only and wheel has passwordless
 sudo.
 
-`hosts/common/desktops.nix` adds niri, Hyprland (through UWSM) and ratspace, and runs
+`hosts/common/desktops.nix` adds ratspace and Hyprland (through UWSM), and runs
 greetd/tuigreet on tty1, which lists every installed Wayland session: F3 picks
 one and the greeter remembers it. Any NixOS desktop host can import it;
-`desktops.defaultSession` sets the session used before one is remembered, and
+`desktops.defaultSession` sets the session used before one is remembered
+(ratspace, or Hyprland when `desktops.ratspace.enable = false`), and
 `desktops.wallpaper` is drawn by swaybg in every session. Pick "Hyprland
 (uwsm-managed)", not plain "Hyprland", which never reaches
 `graphical-session.target`, so waybar and the wallpaper would not start.
 Waybar is one systemd service for all sessions: it starts with
-`~/.config/waybar/<session>.json`, chosen by which compositor socket is live.
+`~/.config/waybar/<session>.json`: hyprland when Hyprland's socket is live,
+else ratspace.
 Hyprland 0.53+ reads Lua, so `home/programs/hyprland.nix` writes
 `hypr/hyprland.lua`; check it with `Hyprland --verify-config -c <file>`.
 
@@ -49,8 +51,8 @@ session runs `ratspace --tty` straight on the VT. Its start script waits for
 ratspace's socket and starts `ratspace-session.target`, which brings up
 `graphical-session.target` (waybar, with `waybar/ratspace.json`, and the
 wallpaper). Its own i3status bar shows while Alt+Shift is held. The build
-turns off tap-to-click (libinput 1.33's tap code aborts the compositor, as it
-would niri) and carries `panel-room-and-app-input.patch`: panes are laid out
+turns off tap-to-click (libinput 1.33's tap code aborts the compositor;
+hyprland.nix turns it off too) and carries `panel-room-and-app-input.patch`: panes are laid out
 below a top bar's exclusive zone, clicks reach app windows where they are
 drawn (upstream skipped the fit-into-pane transform, so Firefox links missed),
 and apps are told they are tiled and focused. The greeter entry runs
@@ -65,12 +67,13 @@ Screenshots and recordings go through `screencap` (in `desktops.nix`):
 `screencap shot [region]` and `screencap rec [region]`, where running `rec`
 again stops it. It uses gpu-screen-recorder, which captures through KMS and
 so works in ratspace too, where grim and wf-recorder cannot. Recordings run in
-the background and a waybar module (signal 9) shows them. niri binds
-Alt+Shift+R (Ctrl+Alt+Shift+R for a region) and keeps its own screenshot UI.
-Hyprland binds the same keys, plus Print and Alt+Shift+P for screenshots.
+the background and a waybar module (signal 9) shows them. Hyprland binds
+Alt+Shift+R (Ctrl+Alt+Shift+R for a region), plus Print and Alt+Shift+P for
+screenshots. In ratspace, run it from a pane.
 
-The default session on thunk is niri; Hyprland is one F3 away in the
-greeter. Emacs is `emacs-pgtk` on this host (every session is Wayland-only)
+The default session is ratspace; Hyprland is one F3 away in the greeter.
+tuigreet remembers a session by its path in the session list's store
+directory, so a change to the set of sessions forgets the old choice. Emacs is `emacs-pgtk` on this host (every session is Wayland-only)
 and runs as Home Manager's `emacs.service`, as everywhere else.
 `nixos-rebuild switch` neither starts greetd nor restarts a running
 session: reboot, or log out, to pick up changes to it.
@@ -167,7 +170,7 @@ darwin/
 hosts/
   thunk/               # NixOS home server (configuration + hardware-configuration)
   unicorn/             # Willa's ThinkPad (configuration + parental-controls)
-  common/desktops.nix  # niri + Hyprland + ratspace + greetd session picker (NixOS desktops)
+  common/desktops.nix  # ratspace + Hyprland + greetd session picker (NixOS desktops)
   io/common.nix        # Shared config of the io model servers (colmena)
   io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration
 pkgs/
@@ -183,7 +186,6 @@ home/
     hyprland.nix       # Hyprland (NixOS hosts with desktops.nix; Lua config)
     lazygit.nix        # Lazygit TUI
     neovim.nix         # Neovim via nixvim (hyperprior role)
-    niri.nix           # Niri compositor (Linux, gui only)
     ratspace.nix       # ratspace config + i3status bar (NixOS hosts with desktops.nix)
     nushell.nix        # Nushell (login shell; workstation role)
     rofi.nix           # rofi theme (Linux, gui only; matches waybar)

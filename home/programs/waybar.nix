@@ -7,11 +7,9 @@ args@{
 let
   os = args.osConfig or { };
   enabled = name: os.programs.${name}.enable or false;
-  # NixOS sessions (hosts/common/desktops.nix) share one
-  # systemd-started bar; a standalone Linux Home Manager gets the plain niri
-  # config at the bottom.
-  managed = lib.any enabled [ "niri" "hyprland" ];
-  niri = pkgs.stdenv.hostPlatform.isLinux && !managed;
+  # The NixOS sessions (hosts/common/desktops.nix, which always enables
+  # Hyprland) share one systemd-started bar. Elsewhere there is no bar.
+  managed = enabled "hyprland";
 
   # Mullvad's tunnel state, on hosts that run its daemon. `status listen`
   # prints one JSON line per state change, so the module updates at once
@@ -53,11 +51,6 @@ let
   # The bar differs between sessions only in its workspaces module and what
   # clicking the host name does.
   sessions = {
-    niri = {
-      module = "niri/workspaces";
-      settings.format = "{index}";
-      hostClick = "niri msg action toggle-overview";
-    };
     hyprland = {
       module = "hyprland/workspaces";
       settings.format = "{name}";
@@ -76,13 +69,11 @@ let
   } // lib.optionalAttrs (s.module != null) { ${s.module} = s.settings; };
 
   # A stale HYPRLAND_INSTANCE_SIGNATURE can linger in the user manager from an
-  # earlier session, so test for a live socket. The ratspace session sets
-  # XDG_CURRENT_DESKTOP and unsets it on exit. Anything else is niri.
+  # earlier session, so test for a live socket. Anything else is ratspace.
   waybarSession = pkgs.writeShellScript "waybar-session" ''
     hypr="''${XDG_RUNTIME_DIR:-}/hypr/''${HYPRLAND_INSTANCE_SIGNATURE:-none}/.socket.sock"
     if [ -S "$hypr" ]; then session=hyprland
-    elif [ "''${XDG_CURRENT_DESKTOP:-}" = ratspace ]; then session=ratspace
-    else session=niri
+    else session=ratspace
     fi
     exec ${config.programs.waybar.package}/bin/waybar \
       -c "${config.xdg.configHome}/waybar/$session.json"
@@ -167,7 +158,6 @@ let
   };
 in
 {
-  xdg.configFile."waybar/niri.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.niri); };
   xdg.configFile."waybar/hyprland.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.hyprland); };
   xdg.configFile."waybar/ratspace.json" = lib.mkIf managed { text = builtins.toJSON (barFor sessions.ratspace); };
 
@@ -225,112 +215,6 @@ in
       #battery.warning { color: #e0af68; }
       #battery.critical, #network.disconnected, #wireplumber.muted { color: #f7768e; }
       tooltip { background: #24283b; color: #c0caf5; border-radius: 10px; }
-    '';
-  };
-
-  xdg.configFile."waybar/config.jsonc" = lib.mkIf niri {
-    text = ''
-      {
-          "layer": "top",
-          "position": "top",
-          "height": 30,
-          "spacing": 0,
-
-          "modules-left": [],
-          "modules-center": ["clock"],
-          "modules-right": ["pulseaudio", "memory", "battery", "temperature", "cpu"],
-
-          "niri/workspaces": {
-              "format": "{index}"
-          },
-
-          "clock": {
-              "format": "{:%a %b %d %I:%M:%S %p}",
-              "interval": 1,
-              "tooltip-format": "<tt>{calendar}</tt>"
-          },
-
-          "cpu": {
-              "format": " {usage}%",
-              "interval": 2
-          },
-
-          "memory": {
-              "format": " {used:0.1f}G",
-              "tooltip-format": "{used:0.1f}G / {total:0.1f}G"
-          },
-
-          "temperature": {
-              "format": " {temperatureC}°C",
-              "critical-threshold": 80
-          },
-
-          "battery": {
-              "states": {
-                  "warning": 30,
-                  "critical": 15
-              },
-              "format": "{icon} {capacity}%",
-              "format-charging": "{icon} {capacity}%",
-              "format-icons": ["", "", "", "", ""]
-          },
-
-          "pulseaudio": {
-              "format": "{icon} {volume}%",
-              "format-muted": " muted",
-              "format-icons": {
-                  "default": ["", "", ""]
-              },
-              "on-click": "pavucontrol",
-              "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
-              "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-          }
-      }
-    '';
-  };
-
-  xdg.configFile."waybar/style.css" = lib.mkIf niri {
-    text = ''
-      * {
-          font-family: monospace;
-          font-size: 13px;
-          min-height: 0;
-      }
-
-      window#waybar {
-          background-color: rgba(0, 0, 0, 0.5);
-          color: #ffffff;
-      }
-
-      #clock,
-      #cpu,
-      #memory,
-      #temperature,
-      #battery,
-      #pulseaudio {
-          padding: 0 10px;
-          color: #ffffff;
-      }
-
-      #clock {
-          background-color: transparent;
-      }
-
-      #battery.charging {
-          color: #26a65b;
-      }
-
-      #battery.warning:not(.charging) {
-          color: #f0ad4e;
-      }
-
-      #battery.critical:not(.charging) {
-          color: #e74c3c;
-      }
-
-      #temperature.critical {
-          color: #e74c3c;
-      }
     '';
   };
 }

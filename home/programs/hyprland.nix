@@ -1,6 +1,6 @@
 # Hyprland, on NixOS hosts that enable it (hosts/common/desktops.nix). The
 # system module installs Hyprland and starts it through UWSM, so this module
-# only writes the config. Binds follow niri.nix: Alt is the main modifier.
+# only writes the config. Alt is the main modifier.
 #
 # Hyprland 0.53+ reads Lua (hyprland.lua); the reference config and API stubs
 # are in the package's share/hypr. Check a change with

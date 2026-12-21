@@ -144,7 +144,7 @@ in
     '';
   };
 
-  # The tray client shows the time left and sends the warnings; niri and
+  # The tray client shows the time left and sends the warnings; ratspace and
   # Hyprland do not run XDG autostart entries, so start it from systemd.
   home-manager.users.${user} = {
     systemd.user.services.timekpr-client = {

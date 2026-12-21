@@ -175,7 +175,7 @@
         ];
       };
 
-      # Intel UHD 620 laptop with niri and Hyprland (hosts/common/desktops.nix). Full dev
+      # Intel UHD 620 laptop with ratspace and Hyprland (hosts/common/desktops.nix). Full dev
       # toolchain and nushell via Home Manager; the login shell stays zsh (see
       # hosts/thunk/configuration.nix).
       nixosConfigurations.thunk = nixpkgs.lib.nixosSystem {
@@ -197,7 +197,7 @@
         ];
       };
 
-      # Willa's ThinkPad: niri/Hyprland/ratspace like thunk, with parental
+      # Willa's ThinkPad: ratspace/Hyprland like thunk, with parental
       # controls (hosts/unicorn/parental-controls.nix). willa gets dev and
       # desktop, without the hyperprior role: plain editors and no AI tools.
       # hyperprior, for maintenance over SSH, gets dev and hyperprior.
@@ -240,7 +240,7 @@
           darwinHome = mkHome "aarch64-darwin" "chrisaddy" { };
           linuxHome = mkHome "x86_64-linux" "chrisaddy" { };
           # WSL2 Arch box: full dev toolchain, but no compositor or terminal
-          # emulator — WSLg is not where niri/waybar/foot earn their keep.
+          # emulator — WSLg is not where ratspace/waybar/foot earn their keep.
           wslHome = mkHome "x86_64-linux" "chris" {
             roles = [
               "dev"

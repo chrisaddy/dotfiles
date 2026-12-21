@@ -102,7 +102,8 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   # Swap Caps Lock and Escape on the ttys and in tuigreet; no X server is
-  # needed. niri and Hyprland set the same option in their own configs.
+  # needed. ratspace reads it from here too (XKB_DEFAULT_OPTIONS, set by its
+  # session script); Hyprland sets the same option in its own config.
   services.xserver.xkb.options = "caps:swapescape";
   console.useXkbConfig = true;
 
@@ -259,8 +260,8 @@
   };
 
   # ── Desktop ──────────────────────────────────────────────────────────────
-  # niri, Hyprland and the greeter (F3 picks the session) come from
-  # ../common/desktops.nix. niri is the session until another is picked once.
+  # ratspace, Hyprland and the greeter (F3 picks the session) come from
+  # ../common/desktops.nix. ratspace is the session until another is picked once.
   desktops.wallpaper = ../../bg/a_motorcycle_parked_outside_a_restaurant.jpg;
 
   # Every session here is Wayland-only, so use the Wayland-native Emacs;

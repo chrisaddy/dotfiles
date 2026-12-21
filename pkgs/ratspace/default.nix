@@ -43,7 +43,7 @@ rustPlatform.buildRustPackage {
 
   # Upstream turns on tap-to-click for every touchpad, and libinput 1.33's tap
   # code aborts the compositor (assertion in tp_tap_handle_state) when a palm
-  # rests on the touchpad edge, which logs you out. niri.nix leaves tapping off
+  # rests on the touchpad edge, which logs you out. hyprland.nix turns tapping off
   # for the same reason. Click with the touchpad button instead.
   postPatch = ''
     substituteInPlace src/output/tty.rs \
