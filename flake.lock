@@ -315,7 +315,7 @@
         "nixpkgs": "nixpkgs_2",
         "nixvim": "nixvim",
         "ratspace": "ratspace",
-        "willa-dotfiles": "willa-dotfiles"
+        "surfer": "surfer"
       }
     },
     "stable": {
@@ -331,6 +331,26 @@
         "owner": "nixos",
         "ref": "release-26.11",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "surfer": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797888600,
+        "narHash": "sha256-qbTpmw8YURMPxrQpBO1yKbfc5YbvhIU19SH4c//DeaI=",
+        "owner": "chrisaddy",
+        "repo": "surfer",
+        "rev": "66c3628412cdc6c54cd61c5342d72323bace8708",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chrisaddy",
+        "repo": "surfer",
         "type": "github"
       }
     },
@@ -364,29 +384,6 @@
         "ref": "future-26.11",
         "repo": "default",
         "type": "github"
-      }
-    },
-    "willa-dotfiles": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "nixvim": [
-          "nixvim"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797883102,
-        "narHash": "sha256-UKd7t6NwTLoN4Ru4S099UeEJGUT+WZUUoJt1bIVtFds=",
-        "ref": "refs/heads/main",
-        "rev": "043acfa1b268f5e98356fe54281258553bcc4704",
-        "revCount": 1,
-        "type": "git",
-        "url": "ssh://git@github.com/chrisaddy/willa-dotfiles"
-      },
-      "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/chrisaddy/willa-dotfiles"
       }
     }
   },

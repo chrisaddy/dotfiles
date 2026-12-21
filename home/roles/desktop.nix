@@ -11,6 +11,12 @@ let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   systemFirefox = args.osConfig.programs.firefox.enable or false;
 
+  # surfer (the `surfer` flake input) is the default browser; Firefox stays
+  # as the second one. On macOS, Home Manager puts surfer.app in
+  # ~/Applications/Home Manager Apps; pick it once in System Settings,
+  # Desktop & Dock, Default web browser.
+  surfer = (args.surfer or { }).packages.${pkgs.stdenv.hostPlatform.system}.surfer or null;
+
   # `tv movie.mkv [go2tv flags]` casts a file to the living-room Samsung TV.
   # The TV ignores SSDP searches, so this goes to its DLNA renderer directly.
   # TV_URL overrides the address if the router hands the TV a new one.
@@ -49,10 +55,11 @@ in
       go2tv
       tv
     ]
+    ++ lib.optional (surfer != null) surfer
     ++ lib.optional (isLinux && !systemFirefox) firefox;
 
   home.sessionVariables = lib.mkIf isLinux {
-    BROWSER = "firefox";
+    BROWSER = "surfer";
   };
 
   # A cursor theme for every Linux session. Hyprland falls back to a
@@ -74,6 +81,6 @@ in
       "application/xhtml+xml"
       "x-scheme-handler/http"
       "x-scheme-handler/https"
-    ] (_: [ "firefox.desktop" ]);
+    ] (_: [ "surfer.desktop" "firefox.desktop" ]);
   };
 }

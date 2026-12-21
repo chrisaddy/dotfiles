@@ -20,6 +20,12 @@
       url = "github:Emerging-Patterns/bolt";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # surfer, Chris's keyboard browser (macOS and Linux): the default
+    # browser of the desktop role (home/roles/desktop.nix).
+    surfer = {
+      url = "github:chrisaddy/surfer";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Autolith pins the nixpkgs/Quicklisp set used by its Lisp images.
     autolith.url = "github:lambda-symbolics/autolith";
     # Deploys the io hosts (`colmena apply`); see hosts/io/common.nix.
@@ -33,14 +39,6 @@
       url = "github:orhun/ratspace";
       flake = false;
     };
-    # Willa's own dotfiles (private): her Home Manager module, loaded by the
-    # willa role on unicorn. git+ssh so the fetch uses your GitHub SSH key.
-    # Her changes arrive with `nix flake update willa-dotfiles`.
-    willa-dotfiles = {
-      url = "git+ssh://git@github.com/chrisaddy/willa-dotfiles";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nixvim.follows = "nixvim";
-    };
   };
 
   outputs =
@@ -52,9 +50,9 @@
       nixvim,
       bolt,
       autolith,
+      surfer,
       colmena,
       ratspace,
-      willa-dotfiles,
       ...
     }:
     let
@@ -97,20 +95,10 @@
               nixvim
               bolt
               autolith
+              surfer
               ;
           };
         };
-      # ./home for one user of a NixOS host with several users. Home Manager's
-      # extraSpecialArgs are shared by every user of the host, so this passes
-      # this user's own `roles` to home/default.nix (the only module that
-      # reads it). setFunctionArgs keeps the argument names the module system
-      # looks at to pass pkgs, lib and the rest.
-      homeWithRoles =
-        roles:
-        let
-          home = import ./home;
-        in
-        nixpkgs.lib.setFunctionArgs (args: home (args // { inherit roles; })) (builtins.functionArgs home);
       # CPU-only model servers, deployed with colmena over Tailscale. io1 is
       # the head (nginx). To grow the cluster, add a name here, a hosts/<name>/
       # directory and a nixosConfigurations line below; see hosts/io/common.nix.
@@ -178,7 +166,7 @@
               username = "chrisaddy";
               roles = allRoles;
               windowsProfile = null;
-              inherit nixvim bolt autolith;
+              inherit nixvim bolt autolith surfer;
             };
           }
         ];
@@ -200,46 +188,7 @@
               username = "hyperprior";
               roles = allRoles;
               windowsProfile = null;
-              inherit nixvim bolt autolith;
-            };
-          }
-        ];
-      };
-
-      # Willa's ThinkPad: ratspace/Hyprland like thunk, with parental
-      # controls (hosts/unicorn/parental-controls.nix). willa gets dev and
-      # desktop and her own willa role (starter editor configs), without the
-      # hyperprior role: no AI tools.
-      # hyperprior, for maintenance over SSH, gets dev and hyperprior.
-      nixosConfigurations.unicorn = nixpkgs.lib.nixosSystem {
-        modules = [
-          ./hosts/unicorn/configuration.nix
-          { nixpkgs.overlays = [ self.overlays.default ]; }
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.users.willa = homeWithRoles [
-              "dev"
-              "desktop"
-              "willa"
-            ];
-            home-manager.users.hyperprior = homeWithRoles [
-              "dev"
-              "hyperprior"
-            ];
-            home-manager.extraSpecialArgs = {
-              # base.nix's fallback only: the NixOS module sets each user's
-              # home.username and home.homeDirectory itself.
-              username = "willa";
-              roles = [ ];
-              windowsProfile = null;
-              inherit
-                nixvim
-                bolt
-                autolith
-                willa-dotfiles
-                ;
+              inherit nixvim bolt autolith surfer;
             };
           }
         ];

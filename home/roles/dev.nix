@@ -1,7 +1,7 @@
 # Machines where code gets written, the exe.dev VMs included: the editors
 # and the language toolchains. Nothing here is AI-related. The editor
-# configs come from the hyperprior role (Chris's, with the AI tools) or the
-# willa role (her own repo); with neither, Emacs and Neovim are plain.
+# configs come from the hyperprior role (Chris's, with the AI tools); without
+# it, Emacs and Neovim are plain.
 {
   pkgs,
   lib,
@@ -11,7 +11,7 @@
 }:
 let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
-  configuredEditors = hasRole "hyperprior" || hasRole "willa";
+  configuredEditors = hasRole "hyperprior";
 in
 {
   imports = [
@@ -22,8 +22,7 @@ in
 
   # Plain editors: only the programs. ~/.emacs.d and ~/.config/nvim are left
   # empty, for a config written by hand. The hyperprior role
-  # (home/users/hyperprior) and the willa role (the willa-dotfiles repo)
-  # replace both. Neovim is the bare package, because programs.neovim
+  # (home/users/hyperprior) replaces both. Neovim is the bare package, because programs.neovim
   # writes its own ~/.config/nvim/init.lua.
   programs.emacs.enable = true;
 

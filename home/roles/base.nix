@@ -26,7 +26,7 @@ in
 
   home = {
     # Defaults: on NixOS, Home Manager sets both from users.users, so a host
-    # with several users (unicorn) gets each user's own, not `username`.
+    # with several users gets each user's own, not `username`.
     username = lib.mkDefault username;
     homeDirectory = lib.mkDefault (if isDarwin then "/Users/${username}" else "/home/${username}");
     stateVersion = "24.11";

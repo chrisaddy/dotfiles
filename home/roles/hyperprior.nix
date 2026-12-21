@@ -1,9 +1,9 @@
-# The hyperprior role: Chris's own layer on top of dev, on every machine of his: his Emacs and
-# Neovim configs, the AI coding agents, his work CLIs and scripts. Needs dev.
+# The hyperprior role: Chris's own layer on top of dev, on every machine of
+# his: his Emacs and Neovim configs, the AI coding agents, his work CLIs and
+# scripts. Needs dev.
 #
-# Without it (willa on unicorn) dev still gives the languages and tools, with
-# a plain Emacs and Neovim and no config, to build up from scratch, and no
-# AI tools at all. Keep anything AI-related here, never in dev.
+# Without it, dev still gives the languages and tools, with a plain Emacs and
+# Neovim and no AI tools at all. Keep anything AI-related here, never in dev.
 {
   pkgs,
   lib,

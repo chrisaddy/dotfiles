@@ -78,42 +78,14 @@ and runs as Home Manager's `emacs.service`, as everywhere else.
 `nixos-rebuild switch` neither starts greetd nor restarts a running
 session: reboot, or log out, to pick up changes to it.
 
-### NixOS (`unicorn`, Willa's ThinkPad)
-```bash
-# From thunk or the Mac: -A forwards your SSH agent, which fetches the
-# private willa-dotfiles input. --sudo evaluates as hyperprior (whose agent
-# can reach GitHub) and only activates as root.
-ssh -A hyperprior@unicorn.tail27c5.ts.net
-nixos-rebuild switch --flake ~/dotfiles#unicorn --sudo
+### `unicorn` (Willa's ThinkPad): not in this repo
 
-# Bring in Willa's latest commits: review, then lock and switch
-nix flake update willa-dotfiles
-```
-
-Same desktops as thunk (`hosts/common/desktops.nix`), with two users:
-`willa` (Home Manager roles dev + desktop + willa, no sudo: her own starter
-Emacs and Neovim configs and no AI tools). Her configs live in her own private repo,
-`chrisaddy/willa-dotfiles`, a flake exporting `homeModules.default` that
-the `willa` role imports; `flake.lock` pins it, so her pushes reach the
-laptop only through `nix flake update willa-dotfiles`. Only unicorn passes
-`willa-dotfiles` in `extraSpecialArgs`. The other user is `hyperprior` (dev +
-hyperprior, wheel, SSH key only; sshd allows no one else). Per-user roles come
-from `homeWithRoles` in `flake.nix`, because Home Manager's
-`extraSpecialArgs` are shared by all users of a host. `base.nix` sets
-`home.username` with `mkDefault`, so the NixOS module's per-user value wins.
-`hardware-configuration.nix` is generated on the laptop and committed; until
-then evaluation stops at an assertion that names it.
-
-`hosts/unicorn/parental-controls.nix` applies to willa only: pam_time login
-hours (on `login`, which greetd includes), a Timekpr-nExT daily allowance
-(written by the `timekpr-limits-willa` service from `limits` at the top of
-the file), CleanBrowsing Family DNS through resolved with NetworkManager's
-DNS ignored, firewall rules that stop her processes reaching any other DNS
-server, and Firefox policies: an allowlist of sites (`allowedSites`,
-YouTube Kids for now, also the locked start page), and no private windows,
-DoH, proxy or add-ons except uBlock Origin. The policies are system-wide, so
-hyperprior's Firefox there gets the allowlist too. She can still `nix run`
-another browser.
+unicorn is built from Willa's own repo, `chrisaddy/willa-dotfiles`
+(private), a self-contained flake forked from this one: Hyprland only, the
+parental controls, and Home Manager for `willa` and `hyperprior`. Willa has
+sudo there and switches it herself
+(`sudo nixos-rebuild switch --flake ~/willa-dotfiles#unicorn`). Nothing here
+affects it; a fix made here reaches it only if copied over.
 
 ### io hosts (`io1`, `io2`, `io3`, colmena)
 ```bash
@@ -179,7 +151,6 @@ darwin/
   kanata.nix           # Home-row mods (kanata + Karabiner DriverKit driver)
 hosts/
   thunk/               # NixOS home server (configuration + hardware-configuration)
-  unicorn/             # Willa's ThinkPad (configuration + parental-controls)
   common/desktops.nix  # ratspace + Hyprland + greetd session picker (NixOS desktops)
   io/common.nix        # Shared config of the io model servers (colmena)
   io1/ io2/ io3/       # Per-host stateVersion + hardware-configuration
@@ -187,7 +158,7 @@ pkgs/
   ratspace/            # ratspace (not in nixpkgs), exposed by overlays.default
 home/
   default.nix          # Entry point: picks the role modules
-  roles/               # base, dev, workstation, desktop, hyperprior, willa (see Home Manager roles)
+  roles/               # base, dev, workstation, desktop, hyperprior (see Home Manager roles)
   users/
     hyperprior/        # Chris's emacs.nix and neovim.nix (nixvim); hyperprior role
   programs/
@@ -221,19 +192,16 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
 | `dev` | plain Neovim and Emacs, languages, devenv (mise on WSL only); no AI tools | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
-| `desktop` | Blender, sioyek, Firefox (Linux default browser), WM and bars | Macs, thunk |
+| `desktop` | Blender, sioyek, surfer (default browser; the `surfer` input), Firefox, WM and bars | Macs, thunk |
 | `hyperprior` | Chris's layer: his Emacs and nixvim configs, AI agents (claude-code, omp, rtk, worktrunk, hunk, autolith), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |
-| `willa` | Willa's own repo (github:chrisaddy/willa-dotfiles, private; the `willa-dotfiles` input): her Emacs (`init.el`) and nixvim configs | willa on unicorn |
 
-- `workstation`, `hyperprior` and `willa` need `dev`, and `hyperprior` and
-  `willa` exclude each other (both configure the editors); assertions check
-  it. With `dev` and neither, Emacs and Neovim are plain. An unknown role name
+- `workstation` and `hyperprior` need `dev`; assertions check it. With `dev`
+  and not `hyperprior`, Emacs and Neovim are plain. An unknown role name
   also fails evaluation.
 - Without `dev`, `EDITOR` is the system `vim`.
-- Anything AI-related goes in `hyperprior`, never `dev`: willa (unicorn)
-  has `dev` without `hyperprior`, to learn to program without AI.
+- Anything AI-related goes in `hyperprior`, never `dev`.
 - `hasRole` is a module argument for gating details on a role. Use it, not
-  the `roles` special argument, which one host's users share (unicorn).
+  the `roles` special argument, which all users of one host share.
 - `gui` (true with `desktop`) is a module argument for details inside a
   module, such as the Dirvish previews in Chris's `emacs.nix`. WSL is the case of
   `workstation` without `desktop`: the full toolchain and no compositor.
@@ -241,6 +209,18 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
   must stay small.
 
 All program configurations are fully inlined in their .nix files using `xdg.configFile.*.text`.
+
+### surfer (default browser)
+
+surfer is Chris's own keyboard browser (github:chrisaddy/surfer, the
+`surfer` flake input; GTK 4 and WebKitGTK 6 on Linux, WKWebView on macOS).
+The desktop role installs it and, on Linux, makes it the handler for
+http, https and HTML and sets `BROWSER`; Firefox is the fallback and is
+on Alt+Shift+B in Hyprland (Alt+B is surfer). On macOS, choose
+surfer.app once as the default browser in System Settings. Its settings
+are `~/.surfer/config.toml`; `/etc/surfer/config.toml` sets defaults for
+all users, and its `allowed_sites` cannot be overridden (willa-dotfiles
+uses it for unicorn). `nix flake update surfer` picks up a new version.
 
 ### Syncthing (`~/notes`)
 

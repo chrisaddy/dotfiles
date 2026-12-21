@@ -160,7 +160,7 @@ Notable aliases:
 **Linux-only:** gcc
 
 **Desktop (non-headless):** codex, fzf, cmake, ninja, go, rust-analyzer, elan, awscli2, google-cloud-sdk, duckdb, ffmpeg
-**Linux desktop:** Firefox (default browser)
+**Linux desktop:** surfer (default browser), Firefox
 
 </details>
 

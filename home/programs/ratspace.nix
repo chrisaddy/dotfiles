@@ -82,13 +82,12 @@ lib.mkIf enabled {
           }
           # {
           #   key = "h";
-          #   # with = "shift";
+          #   with = "shift";
           #   action = "MoveLeft";
           # }
           # { key = "l"; with = "shift"; action = "MoveRight"; }
           # { key = "k"; with = "shift"; action = "MoveUp"; }
           # { key = "j"; with = "shift"; action = "MoveDown"; }
-          #
         ];
         resize = [
           {
@@ -185,10 +184,10 @@ lib.mkIf enabled {
             key = "l";
             action = "FocusNextPane";
           }
-          {
-            key = "Enter";
-            action = "ToggleTerminalFocus";
-          }
+          # {
+          #   key = "Enter";
+          #   action = "ToggleTerminalFocus";
+          # }
           {
             key = "=";
             action = "IncreaseFontSize";
@@ -301,8 +300,8 @@ lib.mkIf enabled {
 
   # The bar speaks the i3bar protocol. i3status picks its output format from
   # its parent's name, which is not i3bar here, so set it.
-  programs.i3status = {
-    enable = true;
-    general.output_format = "i3bar";
-  };
+  # programs.i3status = {
+  #   enable = true;
+  #   general.output_format = "i3bar";
+  # };
 }
