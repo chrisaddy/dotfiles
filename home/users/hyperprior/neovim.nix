@@ -3,32 +3,47 @@
   lib,
   pkgs,
   nixvim,
+  hasRole,
   ...
 }:
 let
-  # Bend's language server is on crates.io but not in nixpkgs. Upstream's
-  # install step is `cargo install bend-language-server`; building the same
-  # crate here keeps it pinned and off the mutable ~/.cargo/bin. It links
-  # bend-lang as a library, so it needs neither `bend` nor `hvm` at runtime.
-  # Keep the version in step with nixpkgs' `bend`, which it tracks.
-  bendLanguageServer = pkgs.rustPlatform.buildRustPackage (finalAttrs: {
-    pname = "bend-language-server";
-    version = "0.2.37";
-
-    src = pkgs.fetchCrate {
-      inherit (finalAttrs) pname version;
-      hash = "sha256-jYtwiEuGXVbA6Km0xf1ythAIuRV3hNuWsspWTOHsG+Q=";
+  # sioyek highlights, on the machines that have sioyek (the desktop role,
+  # home/programs/sioyek.nix). The plugin reads sioyek's databases at
+  # ~/.local/share/sioyek, so the build points it at the shared.db in
+  # ~/notes and at sioyek's local.db for this platform.
+  sioyek = hasRole "desktop";
+  sioyekSharedDb = "${config.home.homeDirectory}/notes/sioyek/shared.db";
+  sioyekLocalDb =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "${config.home.homeDirectory}/Library/Application Support/sioyek/local.db"
+    else
+      "${config.home.homeDirectory}/.local/share/sioyek/local.db";
+  # The jump script uses PyMuPDF, when it can import it, for the exact
+  # place on the page. Without it, sioyek opens the PDF and searches for the
+  # text. PyMuPDF needs mupdf's Python bindings, and they do not build in
+  # this nixpkgs (the wrapper generator fails on fz_pixmap).
+  sioyekPython = pkgs.python3;
+  sioyekHighlights = pkgs.vimUtils.buildVimPlugin {
+    pname = "nvim-sioyek-highlights";
+    version = "0-unstable-ed275e3";
+    src = pkgs.fetchFromGitHub {
+      owner = "jbuck95";
+      repo = "nvim-sioyek-highlights";
+      rev = "ed275e3766d9055503b4ad1aebb9fde75e81b80a";
+      hash = "sha256-RRVUG6OMjhQy2mw8LjFUSkoZd2u1FzdJlbZiXq/vwMU=";
     };
-
-    cargoHash = "sha256-UDFGr48X8UsnF7REeXnVYCiPqWsJ11vzUFEN8usLYho=";
-
-    meta = {
-      description = "Language server for the Bend programming language";
-      homepage = "https://github.com/HigherOrderCO/bend-language-server";
-      license = lib.licenses.mit;
-      mainProgram = "bend-language-server";
-    };
-  });
+    postPatch = ''
+      substituteInPlace scripts/jump_to_highlight.py \
+        --replace-fail 'Path.home() / ".local/share/sioyek/local.db"' 'Path("${sioyekLocalDb}")' \
+        --replace-fail 'Path.home() / ".local/share/sioyek/shared.db"' 'Path("${sioyekSharedDb}")' \
+        --replace-fail '"sioyek",' '"${pkgs.sioyek}/bin/sioyek",'
+      substituteInPlace lua/sioyek-highlights/init.lua \
+        --replace-fail '{"python3", script_path' '{"${sioyekPython}/bin/python3", script_path'
+      substituteInPlace lua/sioyek-highlights/config.lua lua/sioyek-highlights/health.lua \
+        --replace-fail '~/.local/share/sioyek/shared.db' '${sioyekSharedDb}'
+    '';
+    dependencies = [ pkgs.vimPlugins.telescope-nvim ];
+  };
 
   nixvimPkg = nixvim.legacyPackages.${pkgs.stdenv.hostPlatform.system}.makeNixvim {
     viAlias = true;
@@ -48,6 +63,14 @@ let
     impureRtp = true;
 
     globals.mapleader = " ";
+
+    # <leader>sh inserts a sioyek highlight, <leader>sj opens the PDF at
+    # the highlight under the cursor. The plugin runs the sqlite3 CLI.
+    extraPlugins = lib.optional sioyek sioyekHighlights;
+    extraPackages = lib.optional sioyek pkgs.sqlite;
+    extraConfigLua = lib.optionalString sioyek ''
+      require("sioyek-highlights").setup({})
+    '';
 
     # claudecode.nvim's nixvim module enables this, which both drags an unfree
     # nixpkgs claude-code into the closure and puts its pinned version on nvim's
@@ -88,24 +111,8 @@ let
       underline = true;
     };
 
-    # nvim has no built-in detection for Bend, and an LSP only attaches by
-    # filetype.
+    # nvim has no built-in detection for Bend.
     filetype.extension.bend = "bend";
-
-    # nvim-lspconfig ships no Bend config, so `plugins.lsp.servers` has nothing
-    # to enable. The top-level `lsp.servers` goes through `vim.lsp.config`
-    # directly and takes any name, given a full config. The server offers
-    # diagnostics and semantic-token highlighting, which is also the only
-    # highlighting `.bend` files get: nixpkgs has no tree-sitter grammar for it.
-    lsp.servers.bend = {
-      enable = true;
-      package = bendLanguageServer;
-      config = {
-        cmd = [ "bend-language-server" ];
-        filetypes = [ "bend" ];
-        root_markers = [ ".git" ];
-      };
-    };
 
     # `:make` parses compiler output with 'errorformat', whose default already
     # understands gcc/clang. Open the quickfix list only when there is
@@ -223,63 +230,6 @@ let
         key = "<leader>m";
         action = "<CMD>make<CR>";
         options.desc = "[m]ake (errors to quickfix)";
-      }
-      {
-        mode = "n";
-        key = "<leader>db";
-        action.__raw = ''function() require("dap").toggle_breakpoint() end'';
-        options.desc = "toggle [b]reakpoint";
-      }
-      {
-        mode = "n";
-        key = "<leader>dc";
-        action.__raw = ''function() require("dap").continue() end'';
-        options.desc = "start/[c]ontinue";
-      }
-      {
-        mode = "n";
-        key = "<leader>dn";
-        action.__raw = ''function() require("dap").step_over() end'';
-        options.desc = "step over ([n]ext)";
-      }
-      {
-        mode = "n";
-        key = "<leader>di";
-        action.__raw = ''function() require("dap").step_into() end'';
-        options.desc = "step [i]nto";
-      }
-      {
-        mode = "n";
-        key = "<leader>do";
-        action.__raw = ''function() require("dap").step_out() end'';
-        options.desc = "step [o]ut";
-      }
-      {
-        mode = "n";
-        key = "<leader>dr";
-        action.__raw = ''function() require("dap").run_to_cursor() end'';
-        options.desc = "[r]un to cursor";
-      }
-      {
-        mode = "n";
-        key = "<leader>dq";
-        action.__raw = ''function() require("dap").terminate() end'';
-        options.desc = "[q]uit session";
-      }
-      {
-        mode = "n";
-        key = "<leader>du";
-        action.__raw = ''function() require("dapui").toggle() end'';
-        options.desc = "toggle [u]i";
-      }
-      {
-        mode = [
-          "n"
-          "v"
-        ];
-        key = "<leader>de";
-        action.__raw = ''function() require("dapui").eval() end'';
-        options.desc = "[e]valuate expression";
       }
       {
         mode = "n";
@@ -517,40 +467,6 @@ let
           keymap_new = "<leader>tn";
         };
       };
-      # lldb-dap is LLVM's own DAP adapter and ships with the `lldb` package.
-      # Build with -g (and ideally -O0) so there is debug info to step through.
-      dap = {
-        enable = true;
-        adapters.executables.lldb.command = "${pkgs.lldb}/bin/lldb-dap";
-        configurations.c = [
-          {
-            name = "Launch";
-            type = "lldb";
-            request = "launch";
-            program.__raw = ''
-              function()
-                return vim.fn.input("Executable: ", vim.fn.getcwd() .. "/", "file")
-              end
-            '';
-            args.__raw = ''
-              function()
-                return vim.split(vim.fn.input("Args: "), " ", { trimempty = true })
-              end
-            '';
-            cwd = "\${workspaceFolder}";
-            stopOnEntry = false;
-          }
-        ];
-        # Open the variables/stack/breakpoints panes for the life of a session.
-        luaConfig.post = ''
-          local dap, dapui = require("dap"), require("dapui")
-          dap.listeners.after.event_initialized.dapui = function() dapui.open() end
-          dap.listeners.before.event_terminated.dapui = function() dapui.close() end
-          dap.listeners.before.event_exited.dapui = function() dapui.close() end
-        '';
-      };
-      dap-ui.enable = true;
-      dap-virtual-text.enable = true;
       fidget = {
         enable = true;
         lazyLoad.settings.event = "LspAttach";
@@ -625,8 +541,8 @@ let
           };
           docker_compose_language_service.enable = true;
           dockerls.enable = true;
-          # The wrapper and ghc come from the workstation profile, as for
-          # Emacs: the wrapper picks the HLS build for the project's GHC.
+          # The wrapper and ghc come from the workstation profile: the
+          # wrapper picks the HLS build for the project's GHC.
           # lsp-format formats on save through HLS, with fourmolu.
           hls = {
             enable = true;
@@ -636,21 +552,12 @@ let
           };
           # Needs `go` on PATH at runtime; it comes from the user profile, not
           # from this module. lsp-format formats Go on save through it (gofmt).
-          gopls = {
-            enable = true;
-            settings.gopls = {
-              staticcheck = true;
-              usePlaceholders = true;
-            };
-          };
           helm_ls.enable = true;
           html.enable = true;
-          htmx.enable = true;
           just.enable = true;
           markdown_oxide.enable = true;
           nixd.enable = true;
           nushell.enable = true;
-          ocamllsp.enable = true;
           postgres_lsp.enable = true;
           racket_langserver = {
             enable = true;
@@ -676,10 +583,6 @@ let
         grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
           bash
           c
-          go
-          gomod
-          gosum
-          gowork
           haskell
           json
           lua
@@ -687,8 +590,6 @@ let
           markdown
           markdown_inline
           nix
-          ocaml
-          ocaml_interface
           python
           racket
           rust
@@ -708,10 +609,6 @@ let
             group = "[c]laude";
           }
           {
-            __unkeyed-1 = "<leader>d";
-            group = "[d]ebug";
-          }
-          {
             __unkeyed-1 = "<leader>f";
             group = "[f]ind";
           }
@@ -726,6 +623,10 @@ let
           {
             __unkeyed-1 = "<leader>h";
             group = "[h]arpoon";
+          }
+          {
+            __unkeyed-1 = "<leader>s";
+            group = "[s]ioyek";
           }
           {
             __unkeyed-1 = "<leader>t";

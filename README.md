@@ -109,23 +109,7 @@ Configured entirely through NixVim. Leader is `Space`.
 - `<leader>u` Undotree
 - `gd` go to definition, `K` hover
 
-### Emacs project spaces
-
-`SPC TAB TAB` or `SPC p p` opens a Projectile project in its own Perspective
-workspace in the current frame. Switching back restores its splits and live
-terminals. `SPC TAB j` / `k` cycles through workspaces. `SPC t` reopens a
-workspace's terminal and `SPC T` starts another at the project root. Changing
-directory in a shell doesn't move it to another workspace.
-
-`SPC b b`, `C-x b` and `SPC p b` search the current workspace's buffers.
-`SPC TAB h` / `l` cycles through them. `SPC b i` lists buffers grouped by
-workspace. Press `RET` on a group heading to fold it or on a buffer to
-visit it in its workspace. `SPC TAB d` asks before closing the workspace
-and killing its unshared buffers.
-
 ### Shell
-
-In Emacs, `SPC t` (`M-x vterm`) opens Nushell, or Zsh on headless VMs.
 
 Zsh with starship prompt, carapace completions, direnv, and zoxide.
 
@@ -160,7 +144,7 @@ Notable aliases:
 **Linux-only:** gcc
 
 **Desktop (non-headless):** codex, fzf, cmake, ninja, go, rust-analyzer, elan, awscli2, google-cloud-sdk, duckdb, ffmpeg
-**Linux desktop:** surfer (default browser), Firefox
+**Linux desktop:** Firefox (default browser)
 
 </details>
 

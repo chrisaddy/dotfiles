@@ -75,8 +75,7 @@ screenshots. In ratspace, run it from a pane.
 
 The default session is ratspace; Hyprland is one F3 away in the greeter.
 tuigreet remembers a session by its path in the session list's store
-directory, so a change to the set of sessions forgets the old choice. Emacs is `emacs-pgtk` on this host (every session is Wayland-only)
-and runs as Home Manager's `emacs.service`, as everywhere else.
+directory, so a change to the set of sessions forgets the old choice.
 `nixos-rebuild switch` neither starts greetd nor restarts a running
 session: reboot, or log out, to pick up changes to it.
 
@@ -146,7 +145,7 @@ nix build '.#homeConfigurations.chrisaddy@darwin.activationPackage' --dry-run
 
 ### Flake Structure
 ```
-flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim, bolt)
+flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim)
 bootstrap.sh           # Zero-to-configured setup script
 darwin/
   default.nix          # nix-darwin system config (system packages, platform)
@@ -162,9 +161,8 @@ home/
   default.nix          # Entry point: picks the role modules
   roles/               # base, dev, workstation, desktop, hyperprior (see Home Manager roles)
   users/
-    hyperprior/        # Chris's emacs.nix and neovim.nix (nixvim); hyperprior role
+    hyperprior/        # Chris's neovim.nix (nixvim); hyperprior role
   programs/
-    aerospace.nix      # AeroSpace tiling WM (macOS, gui only; launchd agent)
     bat.nix            # bat config
     foot.nix           # foot terminal (Linux, gui only; transparent background)
     helix.nix          # Helix editor
@@ -192,37 +190,25 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | Role | Contents | Machines |
 |---|---|---|
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
-| `dev` | plain Neovim and Emacs, languages, devenv (mise on WSL only); no AI tools | exe.dev VMs and up |
+| `dev` | plain Neovim, languages, devenv (mise on WSL only); no AI tools | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
-| `desktop` | Blender, sioyek, surfer (default browser; the `surfer` input), Firefox, WM and bars | Macs, thunk |
-| `hyperprior` | Chris's layer: his Emacs and nixvim configs, AI agents (claude-code, omp, rtk, worktrunk, hunk, autolith), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |
+| `desktop` | Blender, sioyek, Firefox (default browser on Linux), WM and bars | Macs, thunk |
+| `hyperprior` | Chris's layer: his nixvim config, AI agents (claude-code, omp, rtk, worktrunk, hunk), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |
 
 - `workstation` and `hyperprior` need `dev`; assertions check it. With `dev`
-  and not `hyperprior`, Emacs and Neovim are plain. An unknown role name
+  and not `hyperprior`, Neovim is plain. An unknown role name
   also fails evaluation.
 - Without `dev`, `EDITOR` is the system `vim`.
 - Anything AI-related goes in `hyperprior`, never `dev`.
 - `hasRole` is a module argument for gating details on a role. Use it, not
   the `roles` special argument, which all users of one host share.
 - `gui` (true with `desktop`) is a module argument for details inside a
-  module, such as the Dirvish previews in Chris's `emacs.nix`. WSL is the case of
+  module, such as `fonts.fontconfig` in `base.nix`. WSL is the case of
   `workstation` without `desktop`: the full toolchain and no compositor.
 - Put a new program or package in the lowest role that needs it. A server
   must stay small.
 
 All program configurations are fully inlined in their .nix files using `xdg.configFile.*.text`.
-
-### surfer (default browser)
-
-surfer is Chris's own keyboard browser (github:chrisaddy/surfer, the
-`surfer` flake input; GTK 4 and WebKitGTK 6 on Linux, WKWebView on macOS).
-The desktop role installs it and, on Linux, makes it the handler for
-http, https and HTML and sets `BROWSER`; Firefox is the fallback and is
-on Alt+Shift+B in Hyprland (Alt+B is surfer). On macOS, choose
-surfer.app once as the default browser in System Settings. Its settings
-are `~/.surfer/config.toml`; `/etc/surfer/config.toml` sets defaults for
-all users, and its `allowed_sites` cannot be overridden (willa-dotfiles
-uses it for unicorn). `nix flake update surfer` picks up a new version.
 
 ### Syncthing (`~/notes`)
 
@@ -264,56 +250,6 @@ the editor from a shell; launched from a GUI launcher it will not see the opam
 binaries.
 
 OCaml is in the workstation role only, so not on `exedev@linux`.
-
-### Emacs IDE support
-
-`home/users/hyperprior/emacs.nix` sets up lsp-mode, Corfu, Flymake and dape for Rust,
-Python, C, Haskell and Bend 2. Language servers come from PATH, not store paths,
-so a project's `.envrc` (applied per buffer by `envrc`) can swap in its own
-toolchain. Python uses basedpyright and ruff; C uses clangd; Haskell uses
-`haskell-language-server-wrapper`, built for the profile's `ghc`. Bend uses
-`bolt lsp`, from the `bolt` flake input. The `bend-mode` major mode is
-defined inline because no package provides one.
-
-- Emacs 31 skips Flymake backends outside `trusted-content` unless a backend
-  is marked `flymake-always-safe`. The config marks lsp-mode's backend safe and
-  makes it the only backend in LSP buffers. Without that, LSP buffers show
-  no diagnostics.
-- The `bolt` wrapper puts its own Bend (2.0.38 or later) first on its PATH.
-  Its checker can therefore be newer than the `bend2` that nixpkgs puts in
-  the profile.
-- Python debugging runs debugpy's adapter from a Nix Python that is not on
-  PATH. The program runs under the project's interpreter (`.venv`, `venv`,
-  then `python3`), which does not need debugpy installed.
-
-### Emacs file manager
-
-Dirvish replaces Dired everywhere. Its buffers are still `dired-mode`, so
-evil-collection's Dired keys apply, with Dirvish's own keys layered on top in
-`dirvish-mode-map`. Listings use GNU `ls` from coreutils, because macOS's
-BSD `ls` lacks the long options. The preview tools (vips, poppler,
-ffmpegthumbnailer, mediainfo, ImageMagick, 7-Zip) and the Nerd Font symbols
-are referenced only when `gui` is true, since their output is images.
-
-### Emacs reading and flashcards
-
-- PDFs open in pdf-tools, which needs a graphical frame to draw pages. A
-  terminal frame (the `emacs` alias) would show the raw PDF bytes, so a PDF
-  opened in one moves to a new graphical frame: always on macOS, and on Linux
-  when the daemon has a `DISPLAY`. EPUBs open in nov and work in terminal
-  frames too.
-- PDF highlights are annotations stored inside the PDF and are kept when you
-  save the buffer. EPUB highlights go through org-remark into
-  `~/notes/marginalia.org`.
-- org-fc is on neither ELPA nor MELPA, so `emacs.nix` builds it from a pinned
-  GitHub tag. Its indexer's `find`/`grep`/`xargs`/`gawk`/`sha1sum` calls are
-  rewritten to Nix store paths, so neither macOS's BSD tools nor the launchd
-  daemon's PATH matter. Cards are `:fc:` headings anywhere under `~/notes`.
-- org-roam indexes all of `~/notes` (dailies in `~/notes/daily`). Its
-  SQLite database stays in the Emacs directory on each machine and is not
-  synced: Syncthing would corrupt it or make conflict copies. Each machine
-  builds its own from the synced files. `.stversions` is excluded, because
-  its old copies would repeat the notes' IDs.
 
 ### Environment
 - Editor: nvim (neovim)

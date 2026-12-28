@@ -85,7 +85,7 @@ let
     height = 42;
     spacing = 6;
     modules-center = [ "clock" ];
-    modules-right = [ "custom/recording" "custom/music" "cpu" "memory" ]
+    modules-right = [ "custom/recording" "cpu" "memory" ]
       ++ lib.optional mullvad "custom/vpn"
       ++ [ "network" "wireplumber" "battery" ];
 
@@ -96,19 +96,6 @@ let
     clock = {
       format = "  {:%a  %d %b    ·    %H:%M}";
       tooltip-format = "<tt>{calendar}</tt>";
-    };
-    # The current empv track, from Emacs. Emacs sends signal 8 when the
-    # track or the player state changes. No output hides the module.
-    "custom/music" = {
-      exec = toString (pkgs.writeShellScript "waybar-music" ''
-        ${config.programs.emacs.finalPackage}/bin/emacsclient \
-          -e '(string-trim (or (my/empv-mode-line) ""))' 2>/dev/null \
-          | ${pkgs.jq}/bin/jq -r . 2>/dev/null
-      '');
-      interval = "once";
-      signal = 8;
-      max-length = 50;
-      tooltip = false;
     };
     # A running screencap recording (hosts/common/desktops.nix), which sends
     # signal 9 when one starts or stops. No output hides it; click to stop.

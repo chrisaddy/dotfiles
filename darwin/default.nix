@@ -25,30 +25,21 @@
   # check, on every shell start.
   programs.zsh.enableGlobalCompInit = false;
 
-  # Recommended by AeroSpace (https://nikitabobko.github.io/AeroSpace/guide):
-  # one Space across all displays keeps windows from getting stranded on
-  # another monitor's Space (needs a log out), and grouping windows by app
-  # stops Mission Control from rendering AeroSpace's tiny hidden windows.
-  system.defaults.spaces.spans-displays = true;
-  system.defaults.dock.expose-group-apps = true;
-  # Auto-hide the native menu bar, so that SketchyBar takes its place. The
-  # menu bar still slides in when the pointer touches the top edge.
+  # The stock macOS values. AeroSpace changed these, and nix-darwin does not
+  # reset a default when its option is removed, so they are set back
+  # explicitly. Each display has its own Spaces (needs a log out), and
+  # Mission Control does not group windows by app.
+  system.defaults.spaces.spans-displays = false;
+  system.defaults.dock.expose-group-apps = false;
+  # Auto-hide the menu bar. It slides in when the pointer touches the top
+  # edge of the screen.
   system.defaults.NSGlobalDomain._HIHideMenuBar = true;
-
-  # Fonts for SketchyBar, which nixpkgs cannot ship because of their license.
-  # cleanup stays "none", so casks outside this list stay installed.
-  homebrew = {
-    enable = true;
-    casks = [
-      "font-sf-pro"
-      "sf-symbols"
-    ];
-  };
   # The user those per-user defaults are written for; activation runs as root.
   system.primaryUser = "chrisaddy";
 
-  # Free cmd-space for the AeroSpace launcher (dmenu_run): turn off the
-  # Spotlight shortcuts, 64 (search) and 65 (Finder search window, cmd-alt-space).
+  # Turn the Spotlight shortcuts back on: 64 (search, cmd-space) and 65
+  # (Finder search window, cmd-alt-space). The AeroSpace launcher used to
+  # turn them off.
   # This is not system.defaults.CustomUserPreferences, because that writes the
   # whole AppleSymbolicHotKeys dict and erases the other shortcut settings.
   # plutil -replace changes only these two keys. `defaults write -dict-add`
@@ -62,8 +53,8 @@
       plist=$(mktemp)
       trap "rm -f $plist" EXIT
       defaults export com.apple.symbolichotkeys "$plist"
-      plutil -replace AppleSymbolicHotKeys.64 -xml "<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>" "$plist"
-      plutil -replace AppleSymbolicHotKeys.65 -xml "<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1572864</integer></array></dict></dict>" "$plist"
+      plutil -replace AppleSymbolicHotKeys.64 -xml "<dict><key>enabled</key><true/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array></dict></dict>" "$plist"
+      plutil -replace AppleSymbolicHotKeys.65 -xml "<dict><key>enabled</key><true/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1572864</integer></array></dict></dict>" "$plist"
       defaults import com.apple.symbolichotkeys "$plist"
     '
     sudo -u ${config.system.primaryUser} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u

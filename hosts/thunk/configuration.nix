@@ -264,10 +264,6 @@
   # ../common/desktops.nix. ratspace is the session until another is picked once.
   desktops.wallpaper = ../../bg/a_motorcycle_parked_outside_a_restaurant.jpg;
 
-  # Every session here is Wayland-only, so use the Wayland-native Emacs;
-  # home/users/hyperprior/emacs.nix picks the plain build everywhere else.
-  home-manager.users.hyperprior.programs.emacs.package = lib.mkForce pkgs.emacs-pgtk;
-
   # The NixOS release the machine was installed with; must match the
   # `system.stateVersion` in the installer's /etc/nixos/configuration.nix.
   # Never bump it on upgrade: it pins the on-disk format of stateful services,

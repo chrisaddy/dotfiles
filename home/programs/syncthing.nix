@@ -75,6 +75,9 @@ in
           ".#*"
           "#*#"
           "*~"
+          # SQLite's rollback journal (sioyek's shared.db). It exists only
+          # while a write runs; a synced copy would corrupt the database.
+          "*.db-journal"
           # Elfeed writes its index here, then renames it to index
           "index.tmp"
           # The old Obsidian vault settings

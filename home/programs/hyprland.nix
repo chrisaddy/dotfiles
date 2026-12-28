@@ -76,8 +76,7 @@ in
       hl.bind("ALT + Return", run("${terminal}"))
       -- Apps picked in rofi also get their own UWSM scope.
       hl.bind("SUPER + SPACE", run("rofi -show drun -run-command 'uwsm app -- {cmd}'"))
-      hl.bind("ALT + B", run("surfer"))
-      hl.bind("ALT + SHIFT + B", run("firefox"))
+      hl.bind("ALT + B", run("firefox"))
       hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("swaylock"))
       hl.bind("ALT + Q", hl.dsp.window.close())
       hl.bind("ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))

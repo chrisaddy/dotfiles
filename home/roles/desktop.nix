@@ -1,6 +1,6 @@
 # Machines with a screen: GUI apps, the window manager and its bars. Each WM
-# module gates itself on the platform (AeroSpace and SketchyBar on macOS,
-# Hyprland, ratspace and Waybar on Linux).
+# module gates itself on the platform: Hyprland, ratspace and Waybar are
+# Linux only. macOS keeps its own window manager and menu bar.
 args@{
   pkgs,
   lib,
@@ -11,11 +11,6 @@ let
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   systemFirefox = args.osConfig.programs.firefox.enable or false;
 
-  # surfer (the `surfer` flake input) is the default browser; Firefox stays
-  # as the second one. On macOS, Home Manager puts surfer.app in
-  # ~/Applications/Home Manager Apps; pick it once in System Settings,
-  # Desktop & Dock, Default web browser.
-  surfer = (args.surfer or { }).packages.${pkgs.stdenv.hostPlatform.system}.surfer or null;
 
   # `tv movie.mkv [go2tv flags]` casts a file to the living-room Samsung TV.
   # The TV ignores SSDP searches, so this goes to its DLNA renderer directly.
@@ -36,12 +31,11 @@ let
 in
 {
   imports = [
-    ../programs/aerospace.nix
     ../programs/foot.nix
     ../programs/hyprland.nix
     ../programs/ratspace.nix
     ../programs/rofi.nix
-    ../programs/sketchybar.nix
+    ../programs/sioyek.nix
     ../programs/waybar.nix
   ];
 
@@ -55,11 +49,10 @@ in
       go2tv
       tv
     ]
-    ++ lib.optional (surfer != null) surfer
     ++ lib.optional (isLinux && !systemFirefox) firefox;
 
   home.sessionVariables = lib.mkIf isLinux {
-    BROWSER = "surfer";
+    BROWSER = "firefox";
   };
 
   # A cursor theme for every Linux session. Hyprland falls back to a
@@ -76,11 +69,14 @@ in
 
   xdg.mimeApps = lib.mkIf isLinux {
     enable = true;
-    defaultApplications = lib.genAttrs [
-      "text/html"
-      "application/xhtml+xml"
-      "x-scheme-handler/http"
-      "x-scheme-handler/https"
-    ] (_: [ "surfer.desktop" "firefox.desktop" ]);
+    defaultApplications =
+      lib.genAttrs
+        [
+          "text/html"
+          "application/xhtml+xml"
+          "x-scheme-handler/http"
+          "x-scheme-handler/https"
+        ]
+        (_: [ "firefox.desktop" ]);
   };
 }

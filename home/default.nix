@@ -6,8 +6,8 @@
 # - workstation: the heavy toolchain, nushell and Syncthing. Needs dev.
 # - desktop: GUI apps, the window manager and its bars.
 # - hyperprior: Chris's own layer: his editor configs, the AI agents, his
-#   work CLIs and scripts. Needs dev. Without it, Emacs and Neovim are
-#   plain and there are no AI tools.
+#   work CLIs and scripts. Needs dev. Without it, Neovim is plain and
+#   there are no AI tools.
 #
 # A server (the io hosts) has no roles beyond base.
 {
@@ -44,7 +44,7 @@ in
     }
   ];
 
-  # Modules that only change detail (emacs.nix) read this instead
+  # Modules that only change detail (base.nix) read this instead
   # of the role list. WSL has no desktop role, but WSLg shows GUI frames.
   _module.args.gui = lib.elem "desktop" roles || windowsProfile != null;
 

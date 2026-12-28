@@ -1,7 +1,7 @@
 # Machines where code gets written, the exe.dev VMs included: the editors
 # and the language toolchains. Nothing here is AI-related. The editor
-# configs come from the hyperprior role (Chris's, with the AI tools); without
-# it, Emacs and Neovim are plain.
+# config comes from the hyperprior role (Chris's, with the AI tools); without
+# it, Neovim is plain.
 {
   pkgs,
   lib,
@@ -19,12 +19,6 @@ in
   ]
   # mise is for work projects, which live on the WSL box only.
   ++ lib.optional (windowsProfile != null) ../programs/mise.nix;
-
-  # Plain editors: only the programs. ~/.emacs.d and ~/.config/nvim are left
-  # empty, for a config written by hand. The hyperprior role
-  # (home/users/hyperprior) replaces both. Neovim is the bare package, because programs.neovim
-  # writes its own ~/.config/nvim/init.lua.
-  programs.emacs.enable = true;
 
   # mise.nix writes nu's activation script into the vendor autoload dir at
   # shell start. Where mise is gone, a leftover copy would call a missing

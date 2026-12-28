@@ -75,30 +75,6 @@ let
       # follow nixpkgs, so holding them back pairs old modules with new pkgs.
       nix flake update
       ${switchCommand}
-      # The emacs unit is X-RestartIfChanged=false so a switch can never throw
-      # away unsaved buffers, which leaves the server on the previous build's
-      # config. Move it onto the new build here, but only when the build
-      # changed and nothing is unsaved. macOS needs none of this: Home Manager
-      # reloads a changed launchd agent itself.
-      if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet emacs; then
-        wanted=$(systemctl --user show emacs -p ExecStart --value | grep -o '/nix/store/[^ ]*/bin/emacs' || true)
-        bin=''${wanted%/emacs}
-        # A busy or wedged server must not stall the update; an empty answer
-        # counts as "changed" and then fails the unsaved check below.
-        running=$(timeout 10 "$bin/emacsclient" -e invocation-directory 2>/dev/null || true)
-        if [ -n "$wanted" ] && [ "$running" != "\"$bin/\"" ]; then
-          unsaved=$(timeout 10 "$bin/emacsclient" -e \
-            '(length (delq nil (mapcar (lambda (b) (and (buffer-file-name b) (buffer-modified-p b))) (buffer-list))))' \
-            2>/dev/null || echo unknown)
-          if [ "$unsaved" = 0 ]; then
-            echo "==> Restarting the Emacs server on the new config"
-            systemctl --user restart emacs
-          else
-            echo "==> Emacs server kept on the old config ($unsaved unsaved buffers)."
-            echo "    Save them, then run: systemctl --user restart emacs"
-          fi
-        fi
-      fi
       # Hyprland's config is a plain xdg file, so a running session keeps the
       # old one until told to reload. Find live sessions by their sockets
       # rather than HYPRLAND_INSTANCE_SIGNATURE, which is unset over SSH. A

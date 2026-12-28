@@ -15,19 +15,6 @@
       url = "github:nix-community/nixvim";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Linter, formatter and language server for Bend 2; not in nixpkgs.
-    bolt = {
-      url = "github:Emerging-Patterns/bolt";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # surfer, Chris's keyboard browser (macOS and Linux): the default
-    # browser of the desktop role (home/roles/desktop.nix).
-    surfer = {
-      url = "github:chrisaddy/surfer";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Autolith pins the nixpkgs/Quicklisp set used by its Lisp images.
-    autolith.url = "github:lambda-symbolics/autolith";
     # Deploys the io hosts (`colmena apply`); see hosts/io/common.nix.
     colmena = {
       url = "github:zhaofengli/colmena";
@@ -48,9 +35,6 @@
       home-manager,
       nix-darwin,
       nixvim,
-      bolt,
-      autolith,
-      surfer,
       colmena,
       ratspace,
       ...
@@ -83,6 +67,7 @@
           pkgs = import nixpkgs {
             inherit system;
             config.allowUnfree = true;
+            overlays = [ self.overlays.default ];
           };
           modules = [
             ./home
@@ -93,9 +78,6 @@
               roles
               windowsProfile
               nixvim
-              bolt
-              autolith
-              surfer
               ;
           };
         };
@@ -110,9 +92,11 @@
     in
     {
       # Packages that are not in nixpkgs, as pkgs.<name>.
-      overlays.default = final: _: {
-        ratspace = final.callPackage ./pkgs/ratspace { src = ratspace; };
-      };
+      overlays.default = nixpkgs.lib.composeExtensions (import ./pkgs/fixes.nix) (
+        final: _: {
+          ratspace = final.callPackage ./pkgs/ratspace { src = ratspace; };
+        }
+      );
 
       # `nix run .#colmena -- apply` deploys all io hosts; `--on io2` picks one.
       packages = forAllSystems (system: {
@@ -147,7 +131,7 @@
                 # Servers: base only, no editors or GUI apps.
                 roles = [ ];
                 windowsProfile = null;
-                inherit nixvim bolt;
+                inherit nixvim;
               };
             };
         }
@@ -157,6 +141,7 @@
       darwinConfigurations."olympus-3" = nix-darwin.lib.darwinSystem {
         modules = [
           ./darwin
+          { nixpkgs.overlays = [ self.overlays.default ]; }
           home-manager.darwinModules.home-manager
           {
             home-manager.useGlobalPkgs = true;
@@ -166,7 +151,7 @@
               username = "chrisaddy";
               roles = allRoles;
               windowsProfile = null;
-              inherit nixvim bolt autolith surfer;
+              inherit nixvim;
             };
           }
         ];
@@ -188,7 +173,7 @@
               username = "hyperprior";
               roles = allRoles;
               windowsProfile = null;
-              inherit nixvim bolt autolith surfer;
+              inherit nixvim;
             };
           }
         ];
