@@ -190,7 +190,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 | Role | Contents | Machines |
 |---|---|---|
 | `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
-| `dev` | plain Neovim, languages, devenv (mise on WSL only); no AI tools | exe.dev VMs and up |
+| `dev` | plain Neovim, languages, devenv; no AI tools | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (default browser on Linux), WM and bars | Macs, thunk |
 | `hyperprior` | Chris's layer: his nixvim config, AI agents (claude-code, omp, rtk, worktrunk, hunk), cf, secretspec, `exevm`, `swagger`, TV casting | every machine of Chris's except the io hosts |

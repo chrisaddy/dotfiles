@@ -5,7 +5,6 @@
 {
   pkgs,
   lib,
-  windowsProfile,
   hasRole,
   ...
 }:
@@ -16,19 +15,15 @@ in
 {
   imports = [
     ../programs/bend.nix
-  ]
-  # mise is for work projects, which live on the WSL box only.
-  ++ lib.optional (windowsProfile != null) ../programs/mise.nix;
+  ];
 
-  # mise.nix writes nu's activation script into the vendor autoload dir at
-  # shell start. Where mise is gone, a leftover copy would call a missing
+  # The old mise module wrote nu's activation script into the vendor
+  # autoload dir. mise is gone, so a leftover copy would call a missing
   # `mise` in every new nu shell.
-  home.activation.removeMiseAutoload = lib.mkIf (windowsProfile == null) (
-    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run rm -f "$HOME/.local/share/nushell/vendor/autoload/mise.nu" \
-        "$HOME/Library/Application Support/nushell/vendor/autoload/mise.nu"
-    ''
-  );
+  home.activation.removeMiseAutoload = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run rm -f "$HOME/.local/share/nushell/vendor/autoload/mise.nu" \
+      "$HOME/Library/Application Support/nushell/vendor/autoload/mise.nu"
+  '';
 
   home.packages =
     with pkgs;
