@@ -29,9 +29,16 @@ let
   # On NixOS, Home Manager is activated by the system switch, not a
   # standalone user@linux configuration. nix-darwin also passes osConfig.
   platform = if pkgs.stdenv.hostPlatform.isDarwin then "darwin" else "linux";
+  # Where Home Manager is a NixOS or nix-darwin module, switch the system,
+  # which also applies Home Manager. A standalone `nh home switch` there
+  # fills ~/.nix-profile, and the next system switch empties it again.
+  # nix-darwin leaves networking.hostName null, so the Mac's flake name is
+  # its LocalHostName (darwinConfigurations."olympus-3").
   switchCommand =
     if pkgs.stdenv.hostPlatform.isLinux && args ? osConfig then
       "nh os switch . -H ${lib.escapeShellArg args.osConfig.networking.hostName}"
+    else if pkgs.stdenv.hostPlatform.isDarwin && args ? osConfig then
+      ''nh darwin switch . -H "$(scutil --get LocalHostName)"''
     else
       # Back up files like ~/.profile that third-party installers modify.
       ''nh home switch . -b backup -c "$(whoami)@${platform}"'';
