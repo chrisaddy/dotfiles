@@ -1,33 +1,5 @@
 {
   description = "Home Manager and nix-darwin configuration";
-
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nix-darwin = {
-      url = "github:LnL7/nix-darwin";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nixvim = {
-      url = "github:nix-community/nixvim";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Deploys the io hosts (`colmena apply`); see hosts/io/common.nix.
-    colmena = {
-      url = "github:zhaofengli/colmena";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Terminal-first Wayland compositor, a greetd session on thunk; built by
-    # pkgs/ratspace from this source (no flake upstream).
-    ratspace = {
-      url = "github:orhun/ratspace";
-      flake = false;
-    };
-  };
-
   outputs =
     {
       self,
@@ -38,8 +10,9 @@
       colmena,
       ratspace,
       ...
-    }:
+    }@args:
     let
+      inputs = (import ./.tack) { overrides = args.tackOverrides or { }; };
       forAllSystems = nixpkgs.lib.genAttrs [
         "x86_64-linux"
         "aarch64-linux"

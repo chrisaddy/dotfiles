@@ -6,12 +6,12 @@
 # shorturl schemes
 # scheme rest expands rest into {path}
 [shorturls]
-# gh = "github:{path}"
+gh = "github:{path}"
 
 # all_follow maps input names at every depth to the top-level pin they follow
 # opt out per-input with exclude_follow, scope with flake: or tack:
 [all_follow]
-# nixpkgs = "nixpkgs"
+nixpkgs = "nixpkgs"
 # nixpkgs = ["nixpkgs-stable", "nixpkgs-unstable"]
 
 # recursively omit selected upstream inputs from every top-level pin
@@ -25,7 +25,8 @@
 # alice = "ssh-ed25519 AAAA..."
 
 # default fetch_mode for fetch pins ("eval" or "build")
-# [tack]
+[tack]
+recomposable = true
 # fetch_mode = "build"
 # type = "fetch"
 
@@ -56,3 +57,22 @@
 #   tags_from       fixed-only repo url or http(s) page to read tag's tags from, for an
 #                   asset that isn't a release download
 [inputs]
+
+[inputs.colmena]
+url = "github:zhaofengli/colmena"
+
+[inputs.home-manager]
+url = "github:nix-community/home-manager"
+
+[inputs.nix-darwin]
+url = "github:LnL7/nix-darwin"
+
+[inputs.nixpkgs]
+url = "github:nixos/nixpkgs/nixos-unstable"
+
+[inputs.nixvim]
+url = "github:nix-community/nixvim"
+
+[inputs.ratspace]
+url = "github:orhun/ratspace"
+type = "fetch"
