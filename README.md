@@ -98,7 +98,7 @@ Zellij is the primary multiplexer.
 
 Configured entirely through NixVim. Leader is `Space`.
 
-**Language servers:** basedpyright, ruff, bashls, dockerls, lua_ls, html, markdown_oxide, yamlls
+**Language servers:** basedpyright, ruff, bashls, dockerls, lua_ls, html, markdown_oxide, Quint (`.qnt`), yamlls
 
 **Formatting on save:** ruff + isort (Python), alejandra (Nix), gofmt, jq, stylua, shfmt, and more via conform.nvim.
 

@@ -7,42 +7,30 @@
   ...
 }:
 let
-  # sioyek highlights, on the machines that have sioyek (the desktop role,
-  # home/programs/sioyek.nix). The plugin reads sioyek's databases at
-  # ~/.local/share/sioyek, so the build points it at the shared.db in
-  # ~/notes and at sioyek's local.db for this platform.
-  sioyek = hasRole "desktop";
-  sioyekSharedDb = "${config.home.homeDirectory}/notes/sioyek/shared.db";
-  sioyekLocalDb =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      "${config.home.homeDirectory}/Library/Application Support/sioyek/local.db"
-    else
-      "${config.home.homeDirectory}/.local/share/sioyek/local.db";
-  # The jump script uses PyMuPDF, when it can import it, for the exact
-  # place on the page. Without it, sioyek opens the PDF and searches for the
-  # text. PyMuPDF needs mupdf's Python bindings, and they do not build in
-  # this nixpkgs (the wrapper generator fails on fz_pixmap).
-  sioyekPython = pkgs.python3;
-  sioyekHighlights = pkgs.vimUtils.buildVimPlugin {
-    pname = "nvim-sioyek-highlights";
-    version = "0-unstable-ed275e3";
+  # nixpkgs' quint ships the CLI, not the server. Pin the release with its
+  # npm lockfile so an unrelated nixpkgs update can't invalidate npmDepsHash.
+  quintLanguageServer = pkgs.buildNpmPackage {
+    pname = "quint-language-server";
+    version = "0.21.0";
     src = pkgs.fetchFromGitHub {
-      owner = "jbuck95";
-      repo = "nvim-sioyek-highlights";
-      rev = "ed275e3766d9055503b4ad1aebb9fde75e81b80a";
-      hash = "sha256-RRVUG6OMjhQy2mw8LjFUSkoZd2u1FzdJlbZiXq/vwMU=";
+      owner = "quint-co";
+      repo = "quint";
+      tag = "v0.35.0";
+      hash = "sha256-JUddMFMHoCHRcADCbGKNLz5FdfNpNVm8B9vx1UgNJaI=";
     };
-    postPatch = ''
-      substituteInPlace scripts/jump_to_highlight.py \
-        --replace-fail 'Path.home() / ".local/share/sioyek/local.db"' 'Path("${sioyekLocalDb}")' \
-        --replace-fail 'Path.home() / ".local/share/sioyek/shared.db"' 'Path("${sioyekSharedDb}")' \
-        --replace-fail '"sioyek",' '"${pkgs.sioyek}/bin/sioyek",'
-      substituteInPlace lua/sioyek-highlights/init.lua \
-        --replace-fail '{"python3", script_path' '{"${sioyekPython}/bin/python3", script_path'
-      substituteInPlace lua/sioyek-highlights/config.lua lua/sioyek-highlights/health.lua \
-        --replace-fail '~/.local/share/sioyek/shared.db' '${sioyekSharedDb}'
+    sourceRoot = "source/vscode/quint-vscode/server";
+    npmDepsHash = "sha256-/mAjoA/OSbyQx2xYcODnQbDxB3FP/o5wIxAl9uTYdMs=";
+    # MarkupContent is a shared protocol type. The standalone build has
+    # the server dependency but not the parent VS Code extension's client.
+    preBuild = ''
+      substituteInPlace src/complete.ts \
+        --replace-fail "'vscode-languageclient'" "'vscode-languageserver/node'"
     '';
-    dependencies = [ pkgs.vimPlugins.telescope-nvim ];
+    npmBuildScript = "compile";
+    npmFlags = [ "--ignore-scripts" ];
+    postInstall = ''
+      install -Dm644 ../../../editor-plugins/vim/quint.vim "$out/share/vim/syntax/quint.vim"
+    '';
   };
 
   nixvimPkg = nixvim.legacyPackages.${pkgs.stdenv.hostPlatform.system}.makeNixvim {
@@ -66,11 +54,6 @@ let
 
     # <leader>sh inserts a sioyek highlight, <leader>sj opens the PDF at
     # the highlight under the cursor. The plugin runs the sqlite3 CLI.
-    extraPlugins = lib.optional sioyek sioyekHighlights;
-    extraPackages = lib.optional sioyek pkgs.sqlite;
-    extraConfigLua = lib.optionalString sioyek ''
-      require("sioyek-highlights").setup({})
-    '';
 
     # claudecode.nvim's nixvim module enables this, which both drags an unfree
     # nixpkgs claude-code into the closure and puts its pinned version on nvim's
@@ -111,8 +94,24 @@ let
       underline = true;
     };
 
-    # nvim has no built-in detection for Bend.
-    filetype.extension.bend = "bend";
+    filetype.extension = {
+      bend = "bend";
+      qnt = "quint";
+    };
+    extraFiles."syntax/quint.vim".source = "${quintLanguageServer}/share/vim/syntax/quint.vim";
+
+    lsp.servers.quint = {
+      enable = true;
+      package = quintLanguageServer;
+      config = {
+        cmd = [
+          "quint-language-server"
+          "--stdio"
+        ];
+        filetypes = [ "quint" ];
+        root_markers = [ ".git" ];
+      };
+    };
 
     # `:make` parses compiler output with 'errorformat', whose default already
     # understands gcc/clang. Open the quickfix list only when there is

@@ -36,6 +36,8 @@ in
       sqlite
       pre-commit
 
+      quint
+
       # python
       ruff
       basedpyright
