@@ -61,6 +61,7 @@ let
     runtimeInputs = with pkgs; [
       git
       nh
+      tack
       coreutils
       gnugrep
     ];
@@ -80,7 +81,7 @@ let
 
       # All inputs, not just nixpkgs: home-manager, nixvim and nix-darwin all
       # follow nixpkgs, so holding them back pairs old modules with new pkgs.
-      nix flake update
+      tack update
       ${switchCommand}
       # Hyprland's config is a plain xdg file, so a running session keeps the
       # old one until told to reload. Find live sessions by their sockets

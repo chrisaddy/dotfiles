@@ -1,18 +1,17 @@
 {
   description = "Home Manager and nix-darwin configuration";
   outputs =
-    {
-      self,
-      nixpkgs,
-      home-manager,
-      nix-darwin,
-      nixvim,
-      colmena,
-      ratspace,
-      ...
-    }@args:
+    { self, ... }@args:
     let
       inputs = (import ./.tack) { overrides = args.tackOverrides or { }; };
+      inherit (inputs)
+        nixpkgs
+        home-manager
+        nix-darwin
+        nixvim
+        colmena
+        ratspace
+        ;
       forAllSystems = nixpkgs.lib.genAttrs [
         "x86_64-linux"
         "aarch64-linux"

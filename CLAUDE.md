@@ -46,7 +46,7 @@ else ratspace.
 Hyprland 0.53+ reads Lua, so `home/programs/hyprland.nix` writes
 `hypr/hyprland.lua`; check it with `Hyprland --verify-config -c <file>`.
 
-ratspace (github:orhun/ratspace, the `ratspace` flake input) is not in
+ratspace (github:orhun/ratspace, the `ratspace` Tack pin) is not in
 nixpkgs: `pkgs/ratspace` builds it with the `tty` feature, and the flake's
 `overlays.default` adds it as `pkgs.ratspace` (thunk applies it). The
 session runs `ratspace --tty` straight on the VT. Its start script waits for
@@ -301,6 +301,10 @@ than zsh aliases/functions, so both shells get them. A nu wrapper calling
 Home Manager puts aliases and functions — is never read.
 
 ### The `upd` script
+
+`upd` runs `tack update` before switching. The flake gets its dependencies
+from `.tack/pins.toml` and `.tack/pins.lock.json`, not the flake registry.
+Use `tack update <name>` to refresh just one pin.
 
 `home/programs/scripts.nix` builds `upd` with `writeShellApplication`, which
 means shellcheck runs at build time — a shell mistake fails `nix build`, not the

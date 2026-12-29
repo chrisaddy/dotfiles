@@ -1,6 +1,6 @@
 # ratspace (https://github.com/orhun/ratspace): a terminal-first Wayland
 # compositor with a built-in multiplexer. Not in nixpkgs; the source is the
-# `ratspace` flake input (`nix flake update ratspace` moves it).
+# `ratspace` Tack pin (`tack update ratspace` moves it).
 #
 # Built with the `tty` feature, so `ratspace --tty` runs on a VT through
 # libseat/logind, which is how the greeter session starts it.
