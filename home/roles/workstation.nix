@@ -13,6 +13,7 @@
   home.packages =
     with pkgs;
     [
+      devenv
       fzf
       ninja
       shfmt # :lang sh — format
