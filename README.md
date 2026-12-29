@@ -42,7 +42,6 @@ home/
     niri.nix              # Scrollable tiling Wayland compositor (Linux)
     starship.nix          # Shell prompt
     waybar.nix            # Status bar (Linux)
-    yazi.nix              # Terminal file manager
     zoxide.nix            # Smart cd
     zsh.nix               # Shell, aliases, functions
 ```
@@ -85,15 +84,6 @@ Rose Pine Moon everywhere:
 - **Starship** --- Coordinated hex colors
 - **Bat** --- TwoDark
 
-### Multiplexer
-
-Zellij is the primary multiplexer.
-
-- `/` split right, `-` split below
-- `C-h/j/k/l` navigate panes (no prefix)
-- `o` opens sesh session picker via gum
-- `Space` choose session
-
 ### Neovim
 
 Configured entirely through NixVim. Leader is `Space`.
@@ -116,7 +106,6 @@ Zsh with starship prompt, carapace completions, direnv, and zoxide.
 Notable aliases:
 - `vim` -> `nvim`
 - `ls` -> `exa -la`
-- `lss` -> `yazi`
 - `ccc` -> `claude --dangerously-skip-permissions`
 - `upd` -> pull, update flake inputs, switch (`nh os switch` on `thunk`, `nh home switch` elsewhere), clean, commit, push
 - `exevm()` -> provision exe.dev VMs with dotfiles
@@ -137,8 +126,6 @@ Notable aliases:
 **Nix:** nh, devenv, secretspec
 
 **Shell:** starship, zoxide, carapace, bat, eza, gum, just, direnv, sesh
-
-**Terminal:** zellij, yazi
 
 **Darwin-only:** libiconv, clang
 **Linux-only:** gcc

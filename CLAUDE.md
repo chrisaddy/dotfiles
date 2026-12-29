@@ -9,6 +9,7 @@ Personal dotfiles repository for Arch Linux and macOS, managed with Nix Home Man
 ## Commands
 
 ### nix-darwin (macOS system config)
+
 ```bash
 # Build and activate (requires sudo)
 sudo darwin-rebuild switch --flake ~/dotfiles#olympus-3
@@ -18,6 +19,7 @@ sudo nh darwin switch ~/dotfiles
 ```
 
 ### NixOS (`thunk`, ratspace + Hyprland)
+
 ```bash
 # On thunk, from a clone of this repo
 sudo nixos-rebuild switch --flake ~/dotfiles#thunk
@@ -89,6 +91,7 @@ sudo there and switches it herself
 affects it; a fix made here reaches it only if copied over.
 
 ### io hosts (`io1`, `io2`, `io3`, colmena)
+
 ```bash
 # From the Mac: deploy all io hosts, or only some of them
 nix run .#colmena -- apply
@@ -144,6 +147,7 @@ nix build '.#homeConfigurations.chrisaddy@darwin.activationPackage' --dry-run
 ## Architecture
 
 ### Flake Structure
+
 ```
 flake.nix              # Flake with home-manager + nix-darwin inputs (+ nixvim)
 bootstrap.sh           # Zero-to-configured setup script
@@ -173,14 +177,12 @@ home/
     rofi.nix           # rofi theme (Linux, gui only; matches waybar)
     scripts.nix        # `upd`, `exevm`, `swagger` binaries
     starship.nix       # Starship prompt
-    tmux.nix           # Tmux (prefix C-a; fzf sessions on prefix+Space, tmux-fzf menu on prefix+F)
     waybar.nix         # Waybar (Linux, gui only)
-    yazi.nix           # Yazi file manager
-    zellij.nix         # Zellij multiplexer
     zoxide.nix         # Zoxide
     zsh.nix            # Zsh shell
 ```
 )
+
 ### Home Manager roles
 
 `home/default.nix` imports `home/roles/base.nix` and one module for each
@@ -189,7 +191,7 @@ the NixOS and nix-darwin hosts pass it in `extraSpecialArgs`.
 
 | Role | Contents | Machines |
 |---|---|---|
-| `base` (always) | shells, tmux, git, core CLIs, `upd` | all, io hosts only this |
+| `base` (always) | shells, git, core CLIs, `upd` | all, io hosts only this |
 | `dev` | plain Neovim, languages, devenv; no AI tools | exe.dev VMs and up |
 | `workstation` | LSPs and heavy toolchain, nushell, rex, Syncthing | Macs, thunk, WSL |
 | `desktop` | Blender, sioyek, Firefox (default browser on Linux), WM and bars | Macs, thunk |
@@ -252,9 +254,9 @@ binaries.
 OCaml is in the workstation role only, so not on `exedev@linux`.
 
 ### Environment
+
 - Editor: nvim (neovim)
 - Shell: nushell (login shell) with starship prompt; zsh still installed
-- Multiplexer: zellij
 
 ### Nushell as login shell
 

@@ -19,7 +19,6 @@ in
     ../programs/lazygit.nix
     ../programs/scripts.nix
     ../programs/starship.nix
-    ../programs/tmux.nix
     ../programs/zoxide.nix
     ../programs/zsh.nix
   ];
@@ -60,14 +59,13 @@ in
         # zsh.nix sources its completions.
         carapace
         bat
-        sesh # session picker behind tmux prefix+o
-        direnv
 
         # Networking
         tailscale
 
         # Nix
         nh
+        tack
       ]
       ++ lib.optionals isDarwin [
         libiconv

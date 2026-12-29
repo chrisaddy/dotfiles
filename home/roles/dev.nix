@@ -52,7 +52,7 @@ in
       cargo-clean-recursive
 
       # Nix
-      devenv
+      # devenv
     ]
     ++ lib.optionals isLinux [
       # Both wrappers ship bin/cc, c++ and cpp, and nixpkgs already marks gcc

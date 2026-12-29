@@ -157,13 +157,6 @@ in
     extraConfig = ''
       alias claude = claude --dangerously-skip-permissions
       alias gs = gh stack
-      # alias zl = zellij list-sessions
-      # alias zk = zellij delete-session --force (zellij list-sessions --short | fzf)
-      # is POSIX) or zsh (zellij auto-start takes over the pane), and must use
-      # the default tmux socket so it finds its seats after a restart.
-      # direnv, resolved through $PATH rather than a pinned store path, so a
-      # running shell survives a rebuild + `nh clean all` deleting the old
-      # direnv derivation. Same reasoning as the zsh hook in zsh.nix, which is
       # why programs.direnv.enableNushellIntegration stays off.
       $env.config = ($env.config? | default {})
       $env.config.hooks = ($env.config.hooks? | default {})
