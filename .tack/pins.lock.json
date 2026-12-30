@@ -20,9 +20,9 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "home-manager",
-    "rev": "0b8ed64e63c69c08426845e583ea89c4f117bb5f",
-    "narHash": "sha256-ne9AGKDSeXO0wPx9gVxiqzxYqrwkGW2SnZK8N5KFZOU=",
-    "lastModified": 1798560109,
+    "rev": "92be9b8251824b857fdc27ace1b413b00a3a53d3",
+    "narHash": "sha256-UJsOFe6Ii5MK8bjpIAvvWugGlc5MQIulBgBoJhVvVmI=",
+    "lastModified": 1798625128,
     "public": true
   },
   "nix-darwin": {
@@ -38,9 +38,9 @@
     "type": "github",
     "owner": "nixos",
     "repo": "nixpkgs",
-    "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
-    "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
-    "lastModified": 1798465808,
+    "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
+    "narHash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs=",
+    "lastModified": 1798585937,
     "public": true
   },
   "nixvim": {
@@ -56,12 +56,12 @@
     "type": "github",
     "owner": "orhun",
     "repo": "ratspace",
-    "rev": "29d56842c403aa346890f650d8f9b8ee8417a2fd",
-    "narHash": "sha256-UpzHzaRUKzqIjxKDkglbUcXQLkxNWRVphDujAYnKLnA=",
-    "lastModified": 1798463059,
+    "rev": "f2fb06334f9d5c0ea78ee662d95085bc1bcf18d8",
+    "narHash": "sha256-whAOPdl3FPYXgFh+DT5YRsi/6ElXKsDXTBR/1Dy5sjM=",
+    "lastModified": 1798640545,
     "archive": {
-      "hash": "sha256-XqAvziBfMOSnqeF7th3aXyN2a6UXqPTv3cxdKE1wJcQ=",
-      "outHash": "sha256-SPmIFrIcyHSRXpb39Gb+eYxz1PScOKIVwl7rXx65mNU="
+      "hash": "sha256-Gfe3J8xVho+b+Z8osZjK+Vx4QgJ2iuwnrVUKeTFV1Is=",
+      "outHash": "sha256-RENF9Ebm8GynyRiL++IAThsZCIPnUOnXkfqDyZEu6/A="
     },
     "public": true
   }

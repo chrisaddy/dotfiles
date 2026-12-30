@@ -121,6 +121,7 @@ in
             "${config.home.homeDirectory}/.local/bin"
             "${config.home.profileDirectory}/bin"
             "/nix/var/nix/profiles/default/bin"
+            "${config.home.homeDirectory}/.fabric/bin"
           ]
         | append $system_paths
         | uniq
